@@ -53,6 +53,7 @@ import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SliderPreference
@@ -186,7 +187,15 @@ fun SettingsScreen(
         }
         item {
             Card(modifier = Modifier.padding(top = 16.dp)) {
-                ArrowPreference(title = stringResource(R.string.about), onClick = onAbout)
+                ArrowPreference(
+                    title = stringResource(R.string.about),
+                    modifier = Modifier.navTransitionSource(
+                        route = ScreenRoute.About,
+                        containerColor = MiuixTheme.colorScheme.surfaceContainer,
+                        sourceKey = "about",
+                    ),
+                    onClick = onAbout,
+                )
             }
         }
     }

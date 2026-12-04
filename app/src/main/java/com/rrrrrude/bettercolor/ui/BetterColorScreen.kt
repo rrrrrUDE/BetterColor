@@ -67,6 +67,7 @@ import top.yukonga.miuix.kmp.icon.symbol.Settings
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
 import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.rememberNavController
+import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
@@ -79,7 +80,7 @@ private const val SettingsPage = 2
 private class PageRequest(val index: Int)
 
 @Serializable
-private sealed interface ScreenRoute : NavKey {
+internal sealed interface ScreenRoute : NavKey {
     @Serializable
     data object Main : ScreenRoute
 
@@ -103,7 +104,7 @@ fun BetterColorScreen(app: BetterColorApplication, dark: Boolean) {
                 },
             )
         }
-        entry<ScreenRoute.About> {
+        entry<ScreenRoute.About>(transition = NavTransitions.Expansion) {
             // Handle only completion when the app's return preview is disabled.
             NavigationBackHandler(
                 state = rememberNavigationEventState(NavigationEventInfo.None),

@@ -26,6 +26,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.BlendMode as ComposeBlendMode
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
@@ -50,7 +51,10 @@ import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.BlendColorEntry
+import top.yukonga.miuix.kmp.blur.BlurBlendMode
 import top.yukonga.miuix.kmp.blur.BlurColors
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
@@ -128,7 +132,11 @@ fun AboutScreen(dark: Boolean, blur: Boolean, onBack: () -> Unit) {
                         .then(if (scrolled) Modifier.clearAndSetSemantics {} else Modifier),
                     contentAlignment = Alignment.Center,
                 ) {
-                    AboutIdentity(scrollProgress = { scrollProgress })
+                    AboutIdentity(
+                        scrollProgress = { scrollProgress },
+                        backdrop = backgroundBackdrop,
+                        dark = dark,
+                    )
                 }
                 LazyColumn(
                     state = list,
@@ -166,8 +174,14 @@ fun AboutScreen(dark: Boolean, blur: Boolean, onBack: () -> Unit) {
                                 ),
                             ) {
                                 ArrowPreference(
-                                    title = stringResource(R.string.author),
-                                    summary = stringResource(R.string.github),
+                                    title = stringResource(R.string.about_view_source),
+                                    endActions = {
+                                        Text(
+                                            text = stringResource(R.string.github),
+                                            fontSize = MiuixTheme.textStyles.body2.fontSize,
+                                            color = colors.onSurfaceVariantActions,
+                                        )
+                                    },
                                     onClick = { uriHandler.openUri("https://github.com/rrrrrUDE") },
                                 )
                             }
@@ -180,8 +194,23 @@ fun AboutScreen(dark: Boolean, blur: Boolean, onBack: () -> Unit) {
 }
 
 @Composable
-private fun AboutIdentity(scrollProgress: () -> Float) {
+private fun AboutIdentity(scrollProgress: () -> Float, backdrop: LayerBackdrop?, dark: Boolean) {
     val colors = MiuixTheme.colorScheme
+    val titleBlendColors = remember(dark) {
+        if (dark) {
+            listOf(
+                BlendColorEntry(Color(0xe6a1a1a1), BlurBlendMode.ColorDodge),
+                BlendColorEntry(Color(0x4de6e6e6), BlurBlendMode.LinearLight),
+                BlendColorEntry(Color(0xff1af500), BlurBlendMode.Lab),
+            )
+        } else {
+            listOf(
+                BlendColorEntry(Color(0xcc4a4a4a), BlurBlendMode.ColorBurn),
+                BlendColorEntry(Color(0xff4f4f4f), BlurBlendMode.LinearLight),
+                BlendColorEntry(Color(0xff1af200), BlurBlendMode.Lab),
+            )
+        }
+    }
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -195,7 +224,19 @@ private fun AboutIdentity(scrollProgress: () -> Float) {
         Text(
             text = stringResource(R.string.app_name),
             style = MiuixTheme.textStyles.title1,
-            modifier = Modifier.aboutLogoMotion(scrollProgress, start = 0.24f, end = 0.64f),
+            modifier = Modifier.aboutLogoMotion(scrollProgress, start = 0.24f, end = 0.64f).then(
+                if (backdrop != null) {
+                    Modifier.textureBlur(
+                        backdrop = backdrop,
+                        shape = RoundedCornerShape(16.dp),
+                        blurRadius = 100f,
+                        colors = BlurColors(blendColors = titleBlendColors),
+                        contentBlendMode = ComposeBlendMode.DstIn,
+                    )
+                } else {
+                    Modifier
+                },
+            ),
         )
         Text(
             text = stringResource(R.string.version, BuildConfig.VERSION_NAME),
