@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.rrrrrude.bettercolor.BuildConfig
@@ -180,7 +181,7 @@ fun AboutScreen(dark: Boolean, blur: Boolean, onBack: () -> Unit) {
                                             color = colors.onSurfaceVariantActions,
                                         )
                                     },
-                                    onClick = { uriHandler.openUri("https://github.com/rrrrrUDE") },
+                                    onClick = { uriHandler.openUri("https://github.com/rrrrrUDE/BetterColor") },
                                 )
                             }
                         }
@@ -215,7 +216,7 @@ private fun AboutIdentity(scrollProgress: () -> Float, backdrop: LayerBackdrop?,
     ) {
         Text(
             text = stringResource(R.string.app_name),
-            style = MiuixTheme.textStyles.title1,
+            style = MiuixTheme.textStyles.title1.copy(fontWeight = FontWeight.Bold),
             modifier = Modifier.aboutTextMotion(scrollProgress, start = 0.24f, end = 0.64f).then(
                 if (backdrop != null) {
                     Modifier.textureBlur(
