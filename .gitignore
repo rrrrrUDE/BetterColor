@@ -4,6 +4,7 @@
 build/
 local.properties
 signing.properties
+/.signing/
 *.iml
 *.jks
 *.p12
