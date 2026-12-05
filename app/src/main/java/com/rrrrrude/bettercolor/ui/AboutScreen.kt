@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -34,7 +33,6 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalUriHandler
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.LayoutDirection
@@ -71,13 +69,13 @@ fun AboutScreen(dark: Boolean, blur: Boolean, onBack: () -> Unit) {
     val colors = MiuixTheme.colorScheme
     val list = rememberLazyListState()
     val scroll = MiuixScrollBehavior()
-    var logoHeightPx by remember { mutableIntStateOf(0) }
+    var headerHeightPx by remember { mutableIntStateOf(0) }
     val scrollProgress by remember {
         derivedStateOf {
             when {
                 list.firstVisibleItemIndex > 0 -> 1f
-                logoHeightPx == 0 -> 0f
-                else -> (list.firstVisibleItemScrollOffset.toFloat() / logoHeightPx).coerceIn(0f, 1f)
+                headerHeightPx == 0 -> 0f
+                else -> (list.firstVisibleItemScrollOffset.toFloat() / headerHeightPx).coerceIn(0f, 1f)
             }
         }
     }
@@ -122,13 +120,13 @@ fun AboutScreen(dark: Boolean, blur: Boolean, onBack: () -> Unit) {
             alpha = { 1f - scrollProgress },
         ) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
-                val logoHeight = (maxHeight * 0.40f).coerceIn(156.dp, 320.dp)
-                val spacerHeight = with(LocalDensity.current) { maxOf(logoHeight, logoHeightPx.toDp()) }
+                val headerHeight = (maxHeight * 0.40f).coerceIn(156.dp, 320.dp)
+                val spacerHeight = with(LocalDensity.current) { maxOf(headerHeight, headerHeightPx.toDp()) }
                 Box(
                     modifier = Modifier.fillMaxWidth()
                         .padding(top = padding.calculateTopPadding())
-                        .heightIn(min = logoHeight)
-                        .onSizeChanged { logoHeightPx = it.height }
+                        .heightIn(min = headerHeight)
+                        .onSizeChanged { headerHeightPx = it.height }
                         .then(if (scrolled) Modifier.clearAndSetSemantics {} else Modifier),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -215,16 +213,10 @@ private fun AboutIdentity(scrollProgress: () -> Float, backdrop: LayerBackdrop?,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_bettercolor),
-            contentDescription = null,
-            modifier = Modifier.size(88.dp).aboutLogoMotion(scrollProgress, start = 0.48f, end = 0.95f),
-            tint = Color.Unspecified,
-        )
         Text(
             text = stringResource(R.string.app_name),
             style = MiuixTheme.textStyles.title1,
-            modifier = Modifier.aboutLogoMotion(scrollProgress, start = 0.24f, end = 0.64f).then(
+            modifier = Modifier.aboutTextMotion(scrollProgress, start = 0.24f, end = 0.64f).then(
                 if (backdrop != null) {
                     Modifier.textureBlur(
                         backdrop = backdrop,
@@ -241,12 +233,12 @@ private fun AboutIdentity(scrollProgress: () -> Float, backdrop: LayerBackdrop?,
         Text(
             text = stringResource(R.string.version, BuildConfig.VERSION_NAME),
             color = colors.onSurfaceVariantSummary,
-            modifier = Modifier.aboutLogoMotion(scrollProgress, start = 0.08f, end = 0.42f),
+            modifier = Modifier.aboutTextMotion(scrollProgress, start = 0.08f, end = 0.42f),
         )
     }
 }
 
-private fun Modifier.aboutLogoMotion(scrollProgress: () -> Float, start: Float, end: Float): Modifier = graphicsLayer {
+private fun Modifier.aboutTextMotion(scrollProgress: () -> Float, start: Float, end: Float): Modifier = graphicsLayer {
     val progress = ((scrollProgress() - start) / (end - start)).coerceIn(0f, 1f)
     alpha = 1f - progress
     scaleX = 1f - progress * 0.05f

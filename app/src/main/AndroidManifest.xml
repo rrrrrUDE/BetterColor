@@ -3,7 +3,6 @@
     <application
         android:name=".BetterColorApplication"
         android:description="@string/module_description"
-        android:icon="@drawable/ic_bettercolor"
         android:label="@string/app_name"
         android:theme="@style/Theme.BetterColor">
         <activity
