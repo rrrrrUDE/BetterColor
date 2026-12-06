@@ -15,14 +15,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerDefaults
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -42,6 +43,7 @@ import androidx.navigationevent.compose.rememberNavigationEventState
 import com.rrrrrude.bettercolor.BetterColorApplication
 import com.rrrrrude.bettercolor.BuildConfig
 import com.rrrrrude.bettercolor.R
+import com.rrrrrude.bettercolor.data.FrameworkStatus
 import com.rrrrrude.bettercolor.ui.liquid.FloatingBottomBar
 import com.rrrrrude.bettercolor.ui.liquid.FloatingBottomBarItem
 import kotlinx.coroutines.flow.filterNotNull
@@ -73,9 +75,11 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
 import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
-private const val HomePage = 0
-private const val FeaturesPage = 1
-private const val SettingsPage = 2
+private enum class MainPage(val label: Int) {
+    Home(R.string.home),
+    Features(R.string.features),
+    Settings(R.string.settings),
+}
 
 private class PageRequest(val index: Int)
 
@@ -93,15 +97,21 @@ internal sealed interface ScreenRoute : NavKey {
 
 @Composable
 fun BetterColorScreen(app: BetterColorApplication, dark: Boolean) {
+    val status by app.framework.status.collectAsState()
+    val active = status != null
     val navigator = rememberNavController<ScreenRoute>(ScreenRoute.Main)
+    LaunchedEffect(navigator, active) {
+        if (!active) navigator.popUntil { it !is ScreenRoute.Feature }
+    }
     NavDisplay(navController = navigator, modifier = Modifier.fillMaxSize()) {
         entry<ScreenRoute.Main> {
             MainTabs(
                 app,
                 dark,
+                status,
                 isCurrent = navigator.backStack.lastOrNull() == ScreenRoute.Main,
                 onFeature = { page ->
-                    if (navigator.backStack.lastOrNull() == ScreenRoute.Main) {
+                    if (active && navigator.backStack.lastOrNull() == ScreenRoute.Main) {
                         navigator.push(ScreenRoute.Feature(page))
                     }
                 },
@@ -122,6 +132,7 @@ fun BetterColorScreen(app: BetterColorApplication, dark: Boolean) {
             AboutScreen(dark = dark, blur = app.settings.blur, onBack = { navigator.pop() })
         }
         entry<ScreenRoute.Feature>(transition = NavTransitions.Expansion) { route ->
+            if (!active) return@entry
             val isCurrent = navigator.backStack.lastOrNull() == route
             NavigationBackHandler(
                 state = rememberNavigationEventState(NavigationEventInfo.None),
@@ -142,14 +153,17 @@ fun BetterColorScreen(app: BetterColorApplication, dark: Boolean) {
 private fun MainTabs(
     app: BetterColorApplication,
     dark: Boolean,
+    status: FrameworkStatus?,
     isCurrent: Boolean,
     onFeature: (FeaturePage) -> Unit,
     onAbout: () -> Unit,
 ) {
     val settings = app.settings
-    val status by app.framework.status.collectAsState()
-    val pager = rememberPagerState(pageCount = { 3 })
-    var selectedPage by remember(pager) { mutableIntStateOf(pager.settledPage) }
+    val pages = if (status == null) listOf(MainPage.Home, MainPage.Settings) else MainPage.entries
+    var selectedPage by rememberSaveable { mutableStateOf(MainPage.Home) }
+    val visiblePage = selectedPage.takeIf { it in pages } ?: MainPage.Home
+    val selectedIndex = pages.indexOf(visiblePage)
+    val pager = remember(pages) { PagerState(currentPage = selectedIndex, pageCount = { pages.size }) }
     var request by remember(pager) { mutableStateOf<PageRequest?>(null) }
     val activeRequest = request
     LaunchedEffect(pager, activeRequest) {
@@ -164,12 +178,13 @@ private fun MainTabs(
         snapshotFlow {
             pager.settledPage.takeIf { request == null && !pager.isScrollInProgress }
         }.filterNotNull().collect { settled ->
-            selectedPage = settled
+            selectedPage = pages[settled]
         }
     }
-    fun selectPage(index: Int) {
-        if (index == selectedPage) return
-        selectedPage = index
+    fun selectPage(page: MainPage) {
+        if (page == visiblePage) return
+        val index = pages.indexOf(page)
+        selectedPage = page
         request = PageRequest(index)
     }
 
@@ -177,18 +192,25 @@ private fun MainTabs(
     val backdrop = if (settings.blur) rememberLayerBackdrop(backgroundColor = surface) else null
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = isCurrent && selectedPage != HomePage,
-        onBackCompleted = { selectPage(HomePage) },
+        isBackEnabled = isCurrent && visiblePage != MainPage.Home,
+        onBackCompleted = { selectPage(MainPage.Home) },
     )
 
-    val tabs = listOf(
-        NavigationItem(label = stringResource(R.string.home), icon = MiuixIcons.Symbol.HomeScreen.toImageVector()),
-        NavigationItem(label = stringResource(R.string.features), icon = MiuixIcons.Symbol.GridView.toImageVector()),
-        NavigationItem(label = stringResource(R.string.settings), icon = MiuixIcons.Symbol.Settings.toImageVector()),
-    )
+    val tabs = pages.map { page ->
+        val icon = when (page) {
+            MainPage.Home -> MiuixIcons.Symbol.HomeScreen.toImageVector()
+            MainPage.Features -> MiuixIcons.Symbol.GridView.toImageVector()
+            MainPage.Settings -> MiuixIcons.Symbol.Settings.toImageVector()
+        }
+        NavigationItem(label = stringResource(page.label), icon = icon)
+    }
     Scaffold(
         bottomBar = {
-            BottomBar(tabs, selectedPage, settings.floatingBar, backdrop, dark, onSelect = ::selectPage)
+            key(pages) {
+                BottomBar(tabs, selectedIndex, settings.floatingBar, backdrop, dark) { index ->
+                    pages.getOrNull(index)?.let(::selectPage)
+                }
+            }
         },
     ) { padding ->
         Box(
@@ -201,15 +223,17 @@ private fun MainTabs(
                 modifier = Modifier.fillMaxSize(),
                 beyondViewportPageCount = 1,
                 flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = PagerNavigationSpringSpec),
+                key = { pages[it] },
             ) { index ->
+                val page = pages[index]
                 TabPage(
-                    title = if (index == HomePage) stringResource(R.string.app_name) else tabs[index].label,
-                    subtitle = if (index == SettingsPage) stringResource(R.string.version, BuildConfig.VERSION_NAME) else "",
+                    title = if (page == MainPage.Home) stringResource(R.string.app_name) else tabs[index].label,
+                    subtitle = if (page == MainPage.Settings) stringResource(R.string.version, BuildConfig.VERSION_NAME) else "",
                     bottomPadding = padding.calculateBottomPadding(),
-                    blur = settings.blur && index == SettingsPage,
+                    blur = settings.blur && page == MainPage.Settings,
                 ) { pagePadding ->
-                    when (index) {
-                        HomePage -> LazyColumn(
+                    when (page) {
+                        MainPage.Home -> LazyColumn(
                             modifier = Modifier.fillMaxSize(),
                             contentPadding = PaddingValues(
                                 start = 16.dp,
@@ -220,8 +244,8 @@ private fun MainTabs(
                         ) {
                             item { StatusCard(status, dark, monet = settings.monetEnabled) }
                         }
-                        FeaturesPage -> FeaturesScreen(pagePadding, onFeature)
-                        SettingsPage -> SettingsScreen(app, status, pagePadding, onAbout = onAbout)
+                        MainPage.Features -> FeaturesScreen(pagePadding, onFeature)
+                        MainPage.Settings -> SettingsScreen(app, status, pagePadding, onAbout = onAbout)
                     }
                 }
             }
