@@ -86,6 +86,9 @@ internal sealed interface ScreenRoute : NavKey {
 
     @Serializable
     data object About : ScreenRoute
+
+    @Serializable
+    data class Feature(val page: FeaturePage) : ScreenRoute
 }
 
 @Composable
@@ -97,6 +100,11 @@ fun BetterColorScreen(app: BetterColorApplication, dark: Boolean) {
                 app,
                 dark,
                 isCurrent = navigator.backStack.lastOrNull() == ScreenRoute.Main,
+                onFeature = { page ->
+                    if (navigator.backStack.lastOrNull() == ScreenRoute.Main) {
+                        navigator.push(ScreenRoute.Feature(page))
+                    }
+                },
                 onAbout = {
                     if (navigator.backStack.lastOrNull() == ScreenRoute.Main) {
                         navigator.push(ScreenRoute.About)
@@ -113,11 +121,31 @@ fun BetterColorScreen(app: BetterColorApplication, dark: Boolean) {
             )
             AboutScreen(dark = dark, blur = app.settings.blur, onBack = { navigator.pop() })
         }
+        entry<ScreenRoute.Feature>(transition = NavTransitions.Expansion) { route ->
+            val isCurrent = navigator.backStack.lastOrNull() == route
+            NavigationBackHandler(
+                state = rememberNavigationEventState(NavigationEventInfo.None),
+                isBackEnabled = isCurrent && !app.settings.predictiveBack,
+                onBackCompleted = { navigator.pop() },
+            )
+            FeatureDetailScreen(
+                route.page,
+                app.framework,
+                open = { page -> if (isCurrent) navigator.push(ScreenRoute.Feature(page)) },
+                onBack = { if (isCurrent) navigator.pop() },
+            )
+        }
     }
 }
 
 @Composable
-private fun MainTabs(app: BetterColorApplication, dark: Boolean, isCurrent: Boolean, onAbout: () -> Unit) {
+private fun MainTabs(
+    app: BetterColorApplication,
+    dark: Boolean,
+    isCurrent: Boolean,
+    onFeature: (FeaturePage) -> Unit,
+    onAbout: () -> Unit,
+) {
     val settings = app.settings
     val status by app.framework.status.collectAsState()
     val pager = rememberPagerState(pageCount = { 3 })
@@ -192,7 +220,7 @@ private fun MainTabs(app: BetterColorApplication, dark: Boolean, isCurrent: Bool
                         ) {
                             item { StatusCard(status, dark, monet = settings.monetEnabled) }
                         }
-                        FeaturesPage -> Box(Modifier.fillMaxSize())
+                        FeaturesPage -> FeaturesScreen(pagePadding, onFeature)
                         SettingsPage -> SettingsScreen(app, status, pagePadding, onAbout = onAbout)
                     }
                 }

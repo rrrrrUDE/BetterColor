@@ -1,5 +1,6 @@
 package com.rrrrrude.bettercolor.data
 
+import android.content.SharedPreferences
 import com.rrrrrude.bettercolor.R
 import io.github.libxposed.service.HookedTarget
 import io.github.libxposed.service.HotReloadResult
@@ -29,8 +30,43 @@ class FrameworkConnection(private val logs: AppLogs, private val settings: AppSe
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val connection = MutableStateFlow<FrameworkStatus?>(null)
     val status = connection.asStateFlow()
+    private val featureState = MutableStateFlow<Set<CardFeature>?>(null)
+    internal val cardFeatures = featureState.asStateFlow()
+    private val animationLevelState = MutableStateFlow<Int?>(null)
+    internal val animationLevel = animationLevelState.asStateFlow()
     private var service: XposedService? = null
+    private var featurePreferences: SharedPreferences? = null
     private val reloadLock = Mutex()
+    private val featureLock = Mutex()
+
+    internal fun refreshAnimationLevel() {
+        scope.launch {
+            animationLevelState.value = withContext(Dispatchers.IO) { AnimationLevel.readFromApp() }
+        }
+    }
+
+    internal fun changeCardFeature(feature: CardFeature, enabled: Boolean) {
+        scope.launch {
+            featureLock.withLock {
+                val preferences = featurePreferences ?: return@withLock
+                if (animationLevelState.value == null || animationLevelState.value == AnimationLevel.LOW) {
+                    return@withLock
+                }
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        check(preferences.edit().putBoolean(feature.key, enabled).commit())
+                        preferences.readCardFeatures()
+                    }
+                }
+                if (featurePreferences !== preferences) return@withLock
+                result.onSuccess { featureState.value = it }
+                    .onFailure { logs.info("Unable to change ${feature.key}: ${it.javaClass.simpleName}") }
+            }
+        }
+    }
+
+    private fun SharedPreferences.readCardFeatures(): Set<CardFeature> =
+        CardFeature.entries.filterTo(mutableSetOf()) { getBoolean(it.key, false) }
 
     fun connect() {
         XposedServiceHelper.registerListener(object : XposedServiceHelper.OnServiceListener {
@@ -38,6 +74,8 @@ class FrameworkConnection(private val logs: AppLogs, private val settings: AppSe
                 scope.launch {
                     service = bound
                     connection.value = null
+                    featurePreferences = null
+                    featureState.value = null
                     val framework = withContext(Dispatchers.IO) {
                         runCatching { FrameworkStatus(bound.frameworkName, bound.frameworkVersion, bound.apiVersion) }
                     }
@@ -46,6 +84,19 @@ class FrameworkConnection(private val logs: AppLogs, private val settings: AppSe
                     framework.onSuccess {
                         logs.info("Framework connected: ${it.name} ${it.version} (API ${it.api})")
                     }.onFailure { logs.info("Framework status failed: ${it.javaClass.simpleName}") }
+                    if ((framework.getOrNull()?.api ?: 0) >= XposedService.API_102) {
+                        val features = withContext(Dispatchers.IO) {
+                            runCatching {
+                                val preferences = bound.getRemotePreferences(CardFeature.GROUP)
+                                preferences to preferences.readCardFeatures()
+                            }
+                        }
+                        if (service !== bound) return@launch
+                        features.onSuccess { (preferences, enabled) ->
+                            featurePreferences = preferences
+                            featureState.value = enabled
+                        }.onFailure { logs.info("Feature preferences unavailable: ${it.javaClass.simpleName}") }
+                    }
                 }
             }
 
@@ -54,6 +105,8 @@ class FrameworkConnection(private val logs: AppLogs, private val settings: AppSe
                     if (service === bound) {
                         service = null
                         connection.value = null
+                        featurePreferences = null
+                        featureState.value = null
                         logs.info("Framework disconnected")
                     }
                 }
