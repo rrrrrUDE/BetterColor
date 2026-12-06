@@ -34,7 +34,7 @@
     <string name="active">已激活</string>
     <string name="inactive">未激活</string>
     <string name="version">ver.%1$s</string>
-    <string name="activation_detail">ver.%1$s, 使用%2$s %3$s(API %4$d)激活</string>
+    <string name="activation_detail">使用 %1$s %2$s（API %3$d）激活</string>
     <string name="appearance">主题设置</string>
     <string name="theme">主题</string>
     <string name="theme_system">跟随系统</string>

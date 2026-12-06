@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.rrrrrude.bettercolor.BuildConfig
 import com.rrrrrude.bettercolor.R
@@ -27,26 +28,24 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 @Composable
 fun StatusCard(status: FrameworkStatus?, dark: Boolean, monet: Boolean) {
     val active = status != null
+    val useMonetColors = monet && active
     val colors = MiuixTheme.colorScheme
     val background = when {
-        monet && active -> colors.primaryContainer
-        monet -> colors.secondaryContainer
+        useMonetColors -> colors.secondaryContainer
         active && dark -> Color(0xFF1A3825)
         active -> Color(0xFFDFFAE4)
         dark -> Color(0xFF442B1A)
         else -> Color(0xFFFFE9CF)
     }
-    val iconColor = when {
-        monet && active -> colors.primary
-        monet -> colors.onSecondaryContainer.copy(alpha = 0.65f)
-        active -> Color(0xFF36D167)
-        else -> Color(0xFFF39A38)
-    }
     val textColor = when {
-        monet && active -> colors.onPrimaryContainer
-        monet -> colors.onSecondaryContainer
+        useMonetColors -> colors.onSecondaryContainer
         dark -> Color(0xFFF7F5F1)
         else -> Color(0xFF24211D)
+    }
+    val iconColor = when {
+        useMonetColors -> textColor
+        active -> Color(0xFF36D167)
+        else -> Color(0xFFF39A38)
     }
     Card(colors = CardDefaults.defaultColors(color = background)) {
         Box(Modifier.fillMaxWidth()) {
@@ -58,21 +57,31 @@ fun StatusCard(status: FrameworkStatus?, dark: Boolean, monet: Boolean) {
             )
             Column(
                 modifier = Modifier.fillMaxWidth().heightIn(min = 112.dp)
-                    .padding(start = 16.dp, top = 14.dp, end = 66.dp, bottom = 14.dp),
+                    .padding(start = 16.dp, top = 14.dp, end = 88.dp, bottom = 14.dp),
                 verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
                     stringResource(if (active) R.string.active else R.string.inactive),
                     color = textColor,
                     style = MiuixTheme.textStyles.title3,
+                    fontWeight = FontWeight.Bold,
                 )
                 if (status != null) {
-                    Text(
-                        stringResource(R.string.activation_detail, BuildConfig.VERSION_NAME, status.name, status.version, status.api),
+                    Column(
                         modifier = Modifier.padding(top = 12.dp),
-                        color = textColor,
-                        style = MiuixTheme.textStyles.body2,
-                    )
+                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.version, BuildConfig.VERSION_NAME),
+                            color = textColor,
+                            style = MiuixTheme.textStyles.body2,
+                        )
+                        Text(
+                            stringResource(R.string.activation_detail, status.name, status.version, status.api),
+                            color = textColor,
+                            style = MiuixTheme.textStyles.body2,
+                        )
+                    }
                 }
             }
         }

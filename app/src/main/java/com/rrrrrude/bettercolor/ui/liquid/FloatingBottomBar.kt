@@ -27,12 +27,12 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,6 +51,7 @@ import androidx.compose.ui.input.key.type
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.onClick
@@ -61,6 +62,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastCoerceIn
 import androidx.compose.ui.util.lerp
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.blur
@@ -177,6 +179,8 @@ fun RowScope.FloatingBottomBarItem(
 fun FloatingBottomBar(
     modifier: Modifier = Modifier,
     selectedIndex: Int,
+    pagePosition: () -> Float,
+    requestedPage: () -> Int?,
     onSelected: (index: Int) -> Unit,
     backdrop: Backdrop?,
     tabsCount: Int,
@@ -192,6 +196,7 @@ fun FloatingBottomBar(
     val tabsBackdrop = rememberLayerBackdrop()
     val density = LocalDensity.current
     val isLtr = LocalLayoutDirection.current == LayoutDirection.Ltr
+    val touchSlop = LocalViewConfiguration.current.touchSlop
     val animationScope = rememberCoroutineScope()
 
     var tabWidthPx by remember { mutableFloatStateOf(0f) }
@@ -210,13 +215,17 @@ fun FloatingBottomBar(
         }
     }
 
-    var currentIndex by remember { mutableIntStateOf(selectedIndex) }
     var dragPosition by remember { mutableFloatStateOf(selectedIndex.toFloat()) }
+    var dragDistance by remember { mutableFloatStateOf(0f) }
     var dragging by remember { mutableStateOf(false) }
+    var dragDestination by remember { mutableStateOf<Float?>(null) }
+    val selectedIndexUpdated by rememberUpdatedState(selectedIndex)
+    val pagePositionUpdated by rememberUpdatedState(pagePosition)
+    val requestedPageUpdated by rememberUpdatedState(requestedPage)
     val onSelectedUpdated by rememberUpdatedState(onSelected)
 
     fun indexAt(positionX: Float): Int {
-        if (tabWidthPx == 0f) return currentIndex
+        if (tabWidthPx == 0f) return selectedIndexUpdated
         val horizontalPaddingPx = with(density) { 4.dp.toPx() }
         val logicalX = if (isLtr) positionX else totalWidthPx - positionX
         return ((logicalX - horizontalPaddingPx) / tabWidthPx)
@@ -224,10 +233,19 @@ fun FloatingBottomBar(
             .coerceIn(0, tabsCount - 1)
     }
 
-    val dampedDragAnimation = remember(animationScope, tabsCount, density, isLtr) {
+    fun DampedDragAnimation.settleDrag(destination: Float) {
+        dragDestination = destination
+        dragging = false
+        updateValue(destination)
+        animationScope.launch {
+            offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
+        }
+    }
+
+    val dampedDragAnimation = remember(animationScope, tabsCount, density, isLtr, touchSlop) {
         DampedDragAnimation(
             animationScope = animationScope,
-            initialValue = selectedIndex.toFloat(),
+            initialValue = pagePosition(),
             valueRange = 0f..(tabsCount - 1).toFloat(),
             visibilityThreshold = 0.001f,
             initialScale = 1f,
@@ -236,65 +254,67 @@ fun FloatingBottomBar(
                 offset.x in 0f..totalWidthPx
             },
             onDragStarted = { position ->
-                dragging = true
+                dragDistance = 0f
                 dragPosition = indexAt(position.x).toFloat()
-                updateValue(dragPosition)
             },
             onDragStopped = {
-                dragging = false
                 val targetIndex = dragPosition.roundToInt().coerceIn(0, tabsCount - 1)
-                if (currentIndex != targetIndex) {
-                    currentIndex = targetIndex
-                    onSelectedUpdated(targetIndex)
-                }
-                updateValue(targetIndex.toFloat())
-                animationScope.launch {
-                    offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
-                }
+                if (dragging || dragDestination != null) settleDrag(targetIndex.toFloat())
+                onSelectedUpdated(targetIndex)
             },
             onDragCancelled = {
-                dragging = false
-                updateValue(currentIndex.toFloat())
-                animationScope.launch {
-                    offsetAnimation.animateTo(0f, spring(1f, 300f, 0.5f))
-                }
+                if (dragging) settleDrag(pagePositionUpdated().coerceIn(valueRange))
             },
             onDrag = { _, dragAmount ->
                 if (tabWidthPx > 0f && dragAmount.x != 0f) {
-                    dragPosition = (dragPosition + dragAmount.x / tabWidthPx * if (isLtr) 1f else -1f)
-                        .coerceIn(0f, (tabsCount - 1).toFloat())
-                    updateValue(dragPosition)
-                    animationScope.launch {
-                        offsetAnimation.snapTo(offsetAnimation.value + dragAmount.x)
+                    dragDistance += dragAmount.x
+                    if (dragging || abs(dragDistance) >= touchSlop) {
+                        val displacement = if (dragging) dragAmount.x else dragDistance
+                        val start = if (dragging || dragDestination != null) value else pagePositionUpdated()
+                        dragPosition = (dragPosition + displacement / tabWidthPx * if (isLtr) 1f else -1f)
+                            .coerceIn(valueRange)
+                        updateValue(dragPosition, from = start.takeUnless { dragging })
+                        dragDestination = null
+                        dragging = true
+                        animationScope.launch {
+                            offsetAnimation.snapTo(dragDistance)
+                        }
                     }
                 }
             }
         )
     }
 
-    LaunchedEffect(selectedIndex) {
-        if (currentIndex != selectedIndex) {
-            currentIndex = selectedIndex
-            if (!dragging) dampedDragAnimation.animateToValue(selectedIndex.toFloat())
-        }
+    LaunchedEffect(dragDestination, dampedDragAnimation) {
+        val destination = dragDestination ?: return@LaunchedEffect
+        snapshotFlow {
+            val page = pagePositionUpdated()
+            if (abs(page - destination) < 0.001f) {
+                abs(dampedDragAnimation.value - destination) < 0.001f
+            } else {
+                requestedPageUpdated()?.toFloat() != destination
+            }
+        }.first { it }
+        if (dragDestination == destination) dragDestination = null
+    }
+
+    val indicatorPosition = {
+        if (dragging || dragDestination != null) dampedDragAnimation.value else pagePositionUpdated()
     }
 
     fun activateTab(index: Int) {
         if (index !in 0 until tabsCount) return
-        if (currentIndex != index) {
-            currentIndex = index
-            onSelectedUpdated(index)
-        }
-        dampedDragAnimation.animateToValue(index.toFloat())
+        if (dragDestination != null) dampedDragAnimation.settleDrag(index.toFloat())
+        onSelectedUpdated(index)
     }
 
     val interactiveHighlight = remember(animationScope, dampedDragAnimation, isLtr) {
         InteractiveHighlight(
             animationScope = animationScope,
             position = { size, _ ->
+                val tabPosition = (indicatorPosition() + 0.5f) * tabWidthPx
                 Offset(
-                    if (isLtr) (dampedDragAnimation.value + 0.5f) * tabWidthPx + panelOffset
-                    else size.width - (dampedDragAnimation.value + 0.5f) * tabWidthPx + panelOffset,
+                    (if (isLtr) tabPosition else size.width - tabPosition) + panelOffset,
                     size.height / 2f
                 )
             }
@@ -410,7 +430,7 @@ fun FloatingBottomBar(
                     Modifier
                         .padding(horizontal = 4.dp)
                         .graphicsLayer {
-                            val progressOffset = dampedDragAnimation.value * tabWidthPx
+                            val progressOffset = indicatorPosition() * tabWidthPx
                             translationX = if (isLtr) progressOffset + panelOffset else -progressOffset + panelOffset
                         }
                         .drawBackdrop(
@@ -461,7 +481,7 @@ fun FloatingBottomBar(
                     Modifier
                         .padding(horizontal = 4.dp)
                         .graphicsLayer {
-                            val progressOffset = dampedDragAnimation.value * tabWidthPx
+                            val progressOffset = indicatorPosition() * tabWidthPx
                             translationX = if (isLtr) progressOffset + panelOffset else -progressOffset + panelOffset
                         }
                         .clip(pillShape)
@@ -478,7 +498,7 @@ fun FloatingBottomBar(
                                 .requiredWidth(with(density) { (totalWidthPx - 8.dp.toPx()).toDp() })
                                 .height(56.dp)
                                 .graphicsLayer {
-                                    val progressOffset = dampedDragAnimation.value * tabWidthPx
+                                    val progressOffset = indicatorPosition() * tabWidthPx
                                     translationX = if (isLtr) -progressOffset else progressOffset
                                 },
                             verticalAlignment = Alignment.CenterVertically,

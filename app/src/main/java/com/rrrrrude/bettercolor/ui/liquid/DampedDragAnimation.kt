@@ -2,7 +2,6 @@ package com.rrrrrude.bettercolor.ui.liquid
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.MutatorMutex
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -53,8 +52,6 @@ class DampedDragAnimation(
         Animatable(initialScale, 0.001f)
     private val scaleYAnimation =
         Animatable(initialScale, 0.001f)
-
-    private val mutatorMutex = MutatorMutex()
 
     private var pressJob: Job? = null
     private var releaseJob: Job? = null
@@ -118,27 +115,15 @@ class DampedDragAnimation(
             launch { pressProgressAnimation.animateTo(0f, pressProgressAnimationSpec) }
             launch { scaleXAnimation.animateTo(initialScale, scaleXAnimationSpec) }
             launch { scaleYAnimation.animateTo(initialScale, scaleYAnimationSpec) }
+            launch { velocityAnimation.animateTo(0f, velocityAnimationSpec) }
         }
     }
 
-    fun updateValue(value: Float) {
+    fun updateValue(value: Float, from: Float? = null) {
         val targetValue = value.coerceIn(valueRange)
         animationScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            if (from != null) valueAnimation.snapTo(from.coerceIn(valueRange))
             valueAnimation.animateTo(targetValue, valueAnimationSpec) { updateVelocity() }
-        }
-    }
-
-    fun animateToValue(value: Float) {
-        animationScope.launch {
-            mutatorMutex.mutate {
-                press()
-                val targetValue = value.coerceIn(valueRange)
-                launch { valueAnimation.animateTo(targetValue, valueAnimationSpec) }
-                if (velocity != 0f) {
-                    launch { velocityAnimation.animateTo(0f, velocityAnimationSpec) }
-                }
-                release()
-            }
         }
     }
 

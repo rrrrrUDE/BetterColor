@@ -162,11 +162,12 @@ private fun MainTabs(
     val settings = app.settings
     val pages = if (status == null) listOf(MainPage.Home, MainPage.Settings) else MainPage.entries
     var selectedPage by rememberSaveable { mutableStateOf(MainPage.Home) }
-    val visiblePage = selectedPage.takeIf { it in pages } ?: MainPage.Home
-    val selectedIndex = pages.indexOf(visiblePage)
-    val pager = remember(pages) { PagerState(currentPage = selectedIndex, pageCount = { pages.size }) }
+    val pager = remember(pages) {
+        PagerState(currentPage = pages.indexOf(selectedPage).coerceAtLeast(0), pageCount = { pages.size })
+    }
     var request by remember(pager) { mutableStateOf<PageRequest?>(null) }
     val activeRequest = request
+    val selectedIndex = activeRequest?.index ?: pager.currentPage
     LaunchedEffect(pager, activeRequest) {
         if (activeRequest == null) return@LaunchedEffect
         try {
@@ -183,9 +184,9 @@ private fun MainTabs(
         }
     }
     fun selectPage(page: MainPage) {
-        if (page == visiblePage) return
         val index = pages.indexOf(page)
-        selectedPage = page
+        if (request?.index == index) return
+        if (request == null && !pager.isScrollInProgress && pager.currentPage == index) return
         request = PageRequest(index)
     }
 
@@ -193,7 +194,7 @@ private fun MainTabs(
     val backdrop = if (settings.blur) rememberLayerBackdrop(backgroundColor = surface) else null
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        isBackEnabled = isCurrent && visiblePage != MainPage.Home,
+        isBackEnabled = isCurrent && pages[selectedIndex] != MainPage.Home,
         onBackCompleted = { selectPage(MainPage.Home) },
     )
 
@@ -208,7 +209,15 @@ private fun MainTabs(
     Scaffold(
         bottomBar = {
             key(pages) {
-                BottomBar(tabs, selectedIndex, settings.floatingBar, backdrop, dark) { index ->
+                BottomBar(
+                    tabs,
+                    selectedIndex,
+                    pagePosition = { pager.currentPage + pager.currentPageOffsetFraction },
+                    requestedPage = { request?.index },
+                    floating = settings.floatingBar,
+                    backdrop = backdrop,
+                    dark = dark,
+                ) { index ->
                     pages.getOrNull(index)?.let(::selectPage)
                 }
             }
@@ -293,6 +302,8 @@ private fun TabPage(
 private fun BottomBar(
     tabs: List<NavigationItem>,
     selected: Int,
+    pagePosition: () -> Float,
+    requestedPage: () -> Int?,
     floating: Boolean,
     backdrop: LayerBackdrop?,
     dark: Boolean,
@@ -304,6 +315,8 @@ private fun BottomBar(
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             FloatingBottomBar(
                 selectedIndex = selected,
+                pagePosition = pagePosition,
+                requestedPage = requestedPage,
                 onSelected = onSelect,
                 backdrop = backdrop,
                 tabsCount = tabs.size,
