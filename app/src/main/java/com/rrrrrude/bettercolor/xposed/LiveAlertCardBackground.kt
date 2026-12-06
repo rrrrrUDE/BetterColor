@@ -3,7 +3,7 @@ package com.rrrrrude.bettercolor.xposed
 import android.content.Context
 import android.graphics.Canvas
 import android.view.View
-import com.rrrrrude.bettercolor.data.CardFeature.LiveAlert
+import com.rrrrrude.bettercolor.data.FeatureSetting.LiveAlert
 
 internal class LiveAlertCardBackground(private val hooks: CardBackgroundHooks) {
     private val installedLoaders = linkedSetOf<ClassLoader>()

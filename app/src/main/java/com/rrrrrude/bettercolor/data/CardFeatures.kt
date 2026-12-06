@@ -3,9 +3,14 @@ package com.rrrrrude.bettercolor.data
 import androidx.annotation.StringRes
 import com.rrrrrude.bettercolor.R
 
-internal enum class CardFeature(val key: String, @param:StringRes val title: Int) {
+internal enum class FeatureSetting(
+    val key: String,
+    @param:StringRes val title: Int,
+    val requiresCardAnimation: Boolean = true,
+) {
     Notification("translucent_notifications", R.string.translucent_notifications),
-    LiveAlert("translucent_live_alert_cards", R.string.translucent_live_alert_cards);
+    LiveAlert("translucent_live_alert_cards", R.string.translucent_live_alert_cards),
+    ForceDock("force_dock", R.string.force_dock, requiresCardAnimation = false);
 
     companion object {
         const val GROUP = "systemui_features"

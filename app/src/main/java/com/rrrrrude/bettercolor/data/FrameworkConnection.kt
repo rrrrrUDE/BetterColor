@@ -30,8 +30,8 @@ class FrameworkConnection(private val logs: AppLogs, private val settings: AppSe
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val connection = MutableStateFlow<FrameworkStatus?>(null)
     val status = connection.asStateFlow()
-    private val featureState = MutableStateFlow<Set<CardFeature>?>(null)
-    internal val cardFeatures = featureState.asStateFlow()
+    private val featureState = MutableStateFlow<Set<FeatureSetting>?>(null)
+    internal val features = featureState.asStateFlow()
     private val animationLevelState = MutableStateFlow<Int?>(null)
     internal val animationLevel = animationLevelState.asStateFlow()
     private var service: XposedService? = null
@@ -45,17 +45,18 @@ class FrameworkConnection(private val logs: AppLogs, private val settings: AppSe
         }
     }
 
-    internal fun changeCardFeature(feature: CardFeature, enabled: Boolean) {
+    internal fun changeFeature(feature: FeatureSetting, enabled: Boolean) {
         scope.launch {
             featureLock.withLock {
                 val preferences = featurePreferences ?: return@withLock
-                if (animationLevelState.value == null || animationLevelState.value == AnimationLevel.LOW) {
+                val level = animationLevelState.value
+                if (feature.requiresCardAnimation && (level == null || level == AnimationLevel.LOW)) {
                     return@withLock
                 }
                 val result = withContext(Dispatchers.IO) {
                     runCatching {
                         check(preferences.edit().putBoolean(feature.key, enabled).commit())
-                        preferences.readCardFeatures()
+                        preferences.readFeatures()
                     }
                 }
                 if (featurePreferences !== preferences) return@withLock
@@ -65,8 +66,8 @@ class FrameworkConnection(private val logs: AppLogs, private val settings: AppSe
         }
     }
 
-    private fun SharedPreferences.readCardFeatures(): Set<CardFeature> =
-        CardFeature.entries.filterTo(mutableSetOf()) { getBoolean(it.key, false) }
+    private fun SharedPreferences.readFeatures(): Set<FeatureSetting> =
+        FeatureSetting.entries.filterTo(mutableSetOf()) { getBoolean(it.key, false) }
 
     fun connect() {
         XposedServiceHelper.registerListener(object : XposedServiceHelper.OnServiceListener {
@@ -87,8 +88,8 @@ class FrameworkConnection(private val logs: AppLogs, private val settings: AppSe
                     if ((framework.getOrNull()?.api ?: 0) >= XposedService.API_102) {
                         val features = withContext(Dispatchers.IO) {
                             runCatching {
-                                val preferences = bound.getRemotePreferences(CardFeature.GROUP)
-                                preferences to preferences.readCardFeatures()
+                                val preferences = bound.getRemotePreferences(FeatureSetting.GROUP)
+                                preferences to preferences.readFeatures()
                             }
                         }
                         if (service !== bound) return@launch

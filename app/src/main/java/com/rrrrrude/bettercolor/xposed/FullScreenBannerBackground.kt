@@ -5,7 +5,7 @@ import android.graphics.Paint
 import android.service.notification.StatusBarNotification
 import android.view.View
 import android.view.ViewGroup
-import com.rrrrrude.bettercolor.data.CardFeature
+import com.rrrrrude.bettercolor.data.FeatureSetting
 import kotlin.math.roundToInt
 
 internal object FullScreenBannerBackground {
@@ -26,8 +26,8 @@ internal object FullScreenBannerBackground {
         val getSbn = hooks.findClass(loader, ENTRY)?.let { runCatching { it.getMethod("getSbn") }.getOrNull() }
 
         fun enabled(containerView: View?): Boolean {
-            if (hooks.isEnabled(CardFeature.Notification)) return true
-            if (containerView == null || !hooks.isEnabled(CardFeature.LiveAlert)) return false
+            if (hooks.isEnabled(FeatureSetting.Notification)) return true
+            if (containerView == null || !hooks.isEnabled(FeatureSetting.LiveAlert)) return false
             val bannerHelper = helperField?.get(containerView) ?: return false
             val entry = entryField?.get(bannerHelper) ?: return false
             val sbn = getSbn?.invoke(entry) as? StatusBarNotification ?: return false

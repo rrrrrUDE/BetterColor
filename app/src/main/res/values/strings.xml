@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">BetterColor</string>
-    <string name="module_description">------------Make ColorOS Great Again------------\nColorOS材质与体验增强模块，要求ColorOS16+\n开发者：rrrrrUDE!(Github：rrrrrUDE)</string>
+    <string name="module_description">------------Make ColorOS Great Again------------\n面向 ColorOS 16 的材质与体验增强模块\n开发者：rrrrrUDE!(Github：rrrrrUDE)</string>
     <string name="home">主页</string>
     <string name="features">功能</string>
     <string name="feature_global">全局</string>
@@ -12,6 +12,8 @@
     <string name="feature_live_alert">流体云</string>
     <string name="feature_notifications">通知卡片</string>
     <string name="feature_dock">Dock</string>
+    <string name="force_dock">强制启用 Dock</string>
+    <string name="force_dock_summary">启用后将会启用平板样式的Dock，重启桌面生效</string>
     <string name="translucent_notifications">将通知卡片的背景改为半透明</string>
     <string name="translucent_live_alert_cards">将流体云的背景改为半透明</string>
     <string name="feature_animation_low">动画等级为 1 时不可用</string>

@@ -6,7 +6,7 @@ import android.graphics.drawable.Drawable
 import android.os.Handler
 import android.os.Looper
 import android.view.View
-import com.rrrrrude.bettercolor.data.CardFeature.LiveAlert
+import com.rrrrrude.bettercolor.data.FeatureSetting.LiveAlert
 import java.lang.reflect.Method
 import java.util.WeakHashMap
 

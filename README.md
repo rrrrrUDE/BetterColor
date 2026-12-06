@@ -6,7 +6,7 @@
 
 **简体中文** | [English](./README_EN.md)
 
-**面向 ColorOS 16 的界面和UI优化与增强 Xposed 模块**
+**面向 ColorOS 16 的材质与体验增强 Xposed 模块**
 
 </div>
 

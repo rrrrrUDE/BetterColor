@@ -16,7 +16,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.rrrrrude.bettercolor.R
 import com.rrrrrude.bettercolor.data.AnimationLevel
-import com.rrrrrude.bettercolor.data.CardFeature
+import com.rrrrrude.bettercolor.data.FeatureSetting
 import com.rrrrrude.bettercolor.data.FrameworkConnection
 import kotlinx.serialization.Serializable
 import top.yukonga.miuix.kmp.basic.Card
@@ -88,9 +88,10 @@ internal fun FeatureDetailScreen(
                     FeatureLink(FeaturePage.Notifications, open)
                 }
                 FeaturePage.Launcher -> Card { FeatureLink(FeaturePage.Dock, open) }
-                FeaturePage.LiveAlert -> Card { CardBackgroundSwitch(CardFeature.LiveAlert, framework) }
-                FeaturePage.Notifications -> Card { CardBackgroundSwitch(CardFeature.Notification, framework) }
-                FeaturePage.LiquidGlass, FeaturePage.Dock -> Unit
+                FeaturePage.LiveAlert -> Card { FeatureSwitch(FeatureSetting.LiveAlert, framework) }
+                FeaturePage.Notifications -> Card { FeatureSwitch(FeatureSetting.Notification, framework) }
+                FeaturePage.Dock -> Card { FeatureSwitch(FeatureSetting.ForceDock, framework) }
+                FeaturePage.LiquidGlass -> Unit
             }
         }
     }
@@ -118,19 +119,21 @@ private fun FeatureLink(page: FeaturePage, open: (FeaturePage) -> Unit) {
 }
 
 @Composable
-private fun CardBackgroundSwitch(feature: CardFeature, framework: FrameworkConnection) {
-    val features by framework.cardFeatures.collectAsState()
+private fun FeatureSwitch(feature: FeatureSetting, framework: FrameworkConnection) {
+    val features by framework.features.collectAsState()
     val level by framework.animationLevel.collectAsState()
+    val lowAnimation = feature.requiresCardAnimation && level == AnimationLevel.LOW
     val summary = when {
-        level == AnimationLevel.LOW -> stringResource(R.string.feature_animation_low)
+        lowAnimation -> stringResource(R.string.feature_animation_low)
         features == null -> stringResource(R.string.feature_framework_required)
+        feature == FeatureSetting.ForceDock -> stringResource(R.string.force_dock_summary)
         else -> null
     }
     SwitchPreference(
         title = stringResource(feature.title),
         summary = summary,
-        enabled = level != null && level != AnimationLevel.LOW && features != null,
-        checked = level != AnimationLevel.LOW && features?.contains(feature) == true,
-        onCheckedChange = { framework.changeCardFeature(feature, it) },
+        enabled = features != null && !lowAnimation && (!feature.requiresCardAnimation || level != null),
+        checked = !lowAnimation && features?.contains(feature) == true,
+        onCheckedChange = { framework.changeFeature(feature, it) },
     )
 }

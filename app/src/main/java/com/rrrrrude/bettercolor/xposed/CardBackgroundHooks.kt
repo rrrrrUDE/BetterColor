@@ -7,7 +7,7 @@ import android.os.Looper
 import android.util.Log
 import android.view.View
 import com.rrrrrude.bettercolor.data.AnimationLevel
-import com.rrrrrude.bettercolor.data.CardFeature
+import com.rrrrrude.bettercolor.data.FeatureSetting
 import io.github.libxposed.api.XposedInterface
 import java.lang.reflect.Field
 import java.lang.reflect.Method
@@ -15,7 +15,7 @@ import java.util.WeakHashMap
 import kotlin.math.roundToInt
 
 internal class CardBackgroundHooks(private val module: BetterColorModule, systemUiLoader: ClassLoader) {
-    val preferences = module.getRemotePreferences(CardFeature.GROUP)
+    val preferences = module.getRemotePreferences(FeatureSetting.GROUP)
     private val canChangeBackgrounds = runCatching {
         val level = Class.forName(
             "com.oplusos.systemui.common.util.ScrimUtil", false, systemUiLoader,
@@ -27,14 +27,16 @@ internal class CardBackgroundHooks(private val module: BetterColorModule, system
     // Keep the last platform alpha so a toggle can restore stock rendering.
     private val drawableAlphas = WeakHashMap<Drawable, Int>()
     private val preferenceListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == null || CardFeature.entries.any { it.key == key }) invalidateBackgrounds()
+        if (key == null || FeatureSetting.entries.any { it.requiresCardAnimation && it.key == key }) {
+            invalidateBackgrounds()
+        }
     }
 
     init {
         preferences.registerOnSharedPreferenceChangeListener(preferenceListener)
     }
 
-    fun isEnabled(feature: CardFeature): Boolean =
+    fun isEnabled(feature: FeatureSetting): Boolean =
         canChangeBackgrounds && preferences.getBoolean(feature.key, false)
 
     fun track(view: View) {

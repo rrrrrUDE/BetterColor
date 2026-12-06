@@ -3,7 +3,7 @@ package com.rrrrrude.bettercolor.xposed
 import android.graphics.Canvas
 import android.graphics.drawable.Drawable
 import android.view.View
-import com.rrrrrude.bettercolor.data.CardFeature
+import com.rrrrrude.bettercolor.data.FeatureSetting
 
 internal object NotificationCardBackground {
     private const val BACKGROUND = "com.android.systemui.statusbar.notification.row.NotificationBackgroundView"
@@ -19,14 +19,14 @@ internal object NotificationCardBackground {
             chain.proceed()
         }
         hooks.intercept(loader, BACKGROUND, "draw", Canvas::class.java, Drawable::class.java) { chain ->
-            if (chain.thisObject?.javaClass?.name != SHELF_BACKGROUND && hooks.isEnabled(CardFeature.Notification)) {
+            if (chain.thisObject?.javaClass?.name != SHELF_BACKGROUND && hooks.isEnabled(FeatureSetting.Notification)) {
                 drawTranslucentBackground(chain.getArg(0) as Canvas, chain::proceed)
             } else {
                 chain.proceed()
             }
         }
         hooks.intercept(loader, OPLUS_BACKGROUND, "draw", Canvas::class.java, Drawable::class.java) { chain ->
-            if (hooks.isEnabled(CardFeature.Notification)) {
+            if (hooks.isEnabled(FeatureSetting.Notification)) {
                 drawTranslucentBackground(chain.getArg(0) as Canvas, chain::proceed)
             } else {
                 chain.proceed()
