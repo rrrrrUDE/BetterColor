@@ -6,7 +6,7 @@
 
 [简体中文](./README.md) | **English**
 
-**An Xposed module for UI refinements and enhancements on ColorOS 16**
+**An Xposed module that enhances interface materials and the user experience on ColorOS 16**
 
 </div>
 
