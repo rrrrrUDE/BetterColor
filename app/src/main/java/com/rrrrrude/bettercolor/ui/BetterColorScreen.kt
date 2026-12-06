@@ -142,6 +142,7 @@ fun BetterColorScreen(app: BetterColorApplication, dark: Boolean) {
             FeatureDetailScreen(
                 route.page,
                 app.framework,
+                app.appRestarter,
                 open = { page -> if (isCurrent) navigator.push(ScreenRoute.Feature(page)) },
                 onBack = { if (isCurrent) navigator.pop() },
             )

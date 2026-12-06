@@ -50,6 +50,9 @@ class AppSettings(context: Context, private val logs: AppLogs) {
     private val preferences = context.getSharedPreferences("appearance", Context.MODE_PRIVATE)
     private val debugEnabled = AtomicBoolean(preferences.getBoolean("debug", false))
 
+    internal val rootWarningSuppressed: Boolean
+        get() = preferences.getBoolean("root_warning_suppressed", false)
+
     var theme by mutableIntStateOf(preferences.getInt("theme", 0).coerceIn(0, 5))
         private set
     val monetEnabled: Boolean get() = theme >= ColorSchemeMode.MonetSystem.ordinal
@@ -129,6 +132,10 @@ class AppSettings(context: Context, private val logs: AppLogs) {
         debugEnabled.set(enabled)
         preferences.edit { putBoolean("debug", enabled) }
         logs.info("Debug mode: $enabled")
+    }
+
+    internal fun suppressRootWarning() {
+        preferences.edit { putBoolean("root_warning_suppressed", true) }
     }
 
     fun debug(message: String) {

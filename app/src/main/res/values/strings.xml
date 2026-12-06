@@ -18,6 +18,18 @@
     <string name="translucent_live_alert_cards">将流体云的背景改为半透明</string>
     <string name="feature_animation_low">动画等级为 1 时不可用</string>
     <string name="feature_framework_required">等待连接 LSPosed</string>
+    <string name="restart_target">重启%1$s</string>
+    <string name="restart_confirmation_title">重启以下应用？</string>
+    <string name="restart_confirm">确定重启</string>
+    <string name="restart_stopped">成功重启：%1$s</string>
+    <string name="restart_failed">重启%1$s失败</string>
+    <string name="restart_without_root">重启%1$s失败：未授予 Root 权限</string>
+    <string name="restart_timeout">重启%1$s超时</string>
+    <string name="root_warning_title">未授予 Root 权限</string>
+    <string name="root_warning_message">当前检测到未授予 Root 权限，是否继续使用 App？</string>
+    <string name="root_warning_continue">继续</string>
+    <string name="root_warning_suppress">继续并不再提示</string>
+    <string name="root_warning_exit">退出应用</string>
     <string name="settings">设置</string>
     <string name="active">已激活</string>
     <string name="inactive">未激活</string>
@@ -63,7 +75,7 @@
     <string name="debug_output">Debug 日志</string>
     <string name="debug_empty">暂无 Debug 日志</string>
     <string name="reload">热重载</string>
-    <string name="reload_disconnected">需要连接支持热重载的 LSPosed</string>
+    <string name="reload_disconnected">请在 LSPosed 启用模块后继续</string>
     <string name="reload_running">正在热重载…</string>
     <string name="reload_done">已重载 %1$d 个进程，失败 %2$d 个</string>
     <string name="reload_current">正在运行的进程已使用当前版本，或正在重载</string>
@@ -78,6 +90,6 @@
     <string name="about">关于</string>
     <string name="about_view_source">查看源码</string>
     <string name="author">rrrrrUDE!</string>
-    <string name="github">GitHub</string>
+    <string name="github">酷安 / GitHub</string>
     <string name="back">返回</string>
 </resources>

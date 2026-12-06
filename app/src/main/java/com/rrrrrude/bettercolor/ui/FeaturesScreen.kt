@@ -16,8 +16,10 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.rrrrrude.bettercolor.R
 import com.rrrrrude.bettercolor.data.AnimationLevel
+import com.rrrrrude.bettercolor.data.AppRestarter
 import com.rrrrrude.bettercolor.data.FeatureSetting
 import com.rrrrrude.bettercolor.data.FrameworkConnection
+import com.rrrrrude.bettercolor.data.RestartTarget
 import kotlinx.serialization.Serializable
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
@@ -33,10 +35,13 @@ import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.symbol.toImageVector
 
 @Serializable
-internal enum class FeaturePage(@param:StringRes val title: Int) {
+internal enum class FeaturePage(
+    @param:StringRes val title: Int,
+    val restartTarget: RestartTarget? = null,
+) {
     LiquidGlass(R.string.feature_liquid_glass),
-    SystemUi(R.string.feature_system_ui),
-    Launcher(R.string.feature_launcher),
+    SystemUi(R.string.feature_system_ui, RestartTarget.SystemUi),
+    Launcher(R.string.feature_launcher, RestartTarget.Launcher),
     LiveAlert(R.string.feature_live_alert),
     Notifications(R.string.feature_notifications),
     Dock(R.string.feature_dock),
@@ -61,6 +66,7 @@ internal fun FeaturesScreen(padding: PaddingValues, open: (FeaturePage) -> Unit)
 internal fun FeatureDetailScreen(
     page: FeaturePage,
     framework: FrameworkConnection,
+    restarter: AppRestarter,
     open: (FeaturePage) -> Unit,
     onBack: () -> Unit,
 ) {
@@ -77,6 +83,9 @@ internal fun FeatureDetailScreen(
                             contentDescription = stringResource(R.string.back),
                         )
                     }
+                },
+                actions = {
+                    page.restartTarget?.let { RestartAction(it, page.title, restarter) }
                 },
             )
         },

@@ -13,6 +13,7 @@ import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.unit.Density
 import androidx.core.view.WindowCompat
 import com.rrrrrude.bettercolor.ui.BetterColorScreen
+import com.rrrrrude.bettercolor.ui.RootStartupWarning
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeController
@@ -59,6 +60,7 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(LocalDensity provides density) {
                 MiuixTheme(controller = controller) {
                     BetterColorScreen(app, dark)
+                    RootStartupWarning(app, dark = dark, onExit = ::finishAndRemoveTask)
                 }
             }
         }
