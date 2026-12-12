@@ -98,7 +98,10 @@ internal fun FeatureDetailScreen(
                 }
                 FeaturePage.Launcher -> Card { FeatureLink(FeaturePage.Dock, open) }
                 FeaturePage.LiveAlert -> Card { FeatureSwitch(FeatureSetting.LiveAlert, framework) }
-                FeaturePage.Notifications -> Card { FeatureSwitch(FeatureSetting.Notification, framework) }
+                FeaturePage.Notifications -> Card {
+                    FeatureSwitch(FeatureSetting.Notification, framework)
+                    FeatureSwitch(FeatureSetting.PreventNotificationSwipeDismiss, framework)
+                }
                 FeaturePage.Dock -> Card { FeatureSwitch(FeatureSetting.ForceDock, framework) }
                 FeaturePage.LiquidGlass -> Unit
             }

@@ -11,6 +11,7 @@ import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam
 class BetterColorModule : XposedModule() {
     private var systemUiLoader: ClassLoader? = null
     private var cardHooks: CardBackgroundHooks? = null
+    private var notificationMenuReveal: NotificationMenuReveal? = null
     private var liveAlert: LiveAlertCardBackground? = null
     private var forceDockOnStartup = false
 
@@ -38,6 +39,7 @@ class BetterColorModule : XposedModule() {
             param.setSavedInstanceState((listOf(loader) + liveAlert?.pluginLoaders().orEmpty()).toTypedArray())
         }
         liveAlert?.close()
+        notificationMenuReveal?.close()
         cardHooks?.close()
         return true
     }
@@ -69,6 +71,8 @@ class BetterColorModule : XposedModule() {
         systemUiLoader = loader
         cardHooks = hooks
         NotificationCardBackground.install(loader, hooks)
+        notificationMenuReveal = NotificationMenuReveal.install(this, loader, hooks)
+        NotificationSwipeDismissal.install(this, loader, hooks)
         liveAlert = LiveAlertCardBackground(hooks).also { it.installHost(loader) }
     }
 

@@ -9,6 +9,11 @@ internal enum class FeatureSetting(
     val requiresCardAnimation: Boolean = true,
 ) {
     Notification("translucent_notifications", R.string.translucent_notifications),
+    PreventNotificationSwipeDismiss(
+        "prevent_notification_swipe_dismiss",
+        R.string.prevent_notification_swipe_dismiss,
+        requiresCardAnimation = false,
+    ),
     LiveAlert("translucent_live_alert_cards", R.string.translucent_live_alert_cards),
     ForceDock("force_dock", R.string.force_dock, requiresCardAnimation = false);
 

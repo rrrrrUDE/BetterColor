@@ -15,6 +15,7 @@
     <string name="force_dock">强制启用 Dock</string>
     <string name="force_dock_summary">启用后将会启用平板样式的Dock，重启桌面生效</string>
     <string name="translucent_notifications">将通知卡片的背景改为半透明</string>
+    <string name="prevent_notification_swipe_dismiss">禁止右滑消除通知</string>
     <string name="translucent_live_alert_cards">将流体云的背景改为半透明</string>
     <string name="feature_animation_low">动画等级为 1 时不可用</string>
     <string name="feature_framework_required">等待连接 LSPosed</string>
@@ -90,6 +91,6 @@
     <string name="about">关于</string>
     <string name="about_view_source">查看源码</string>
     <string name="author">rrrrrUDE!</string>
-    <string name="github">酷安 / GitHub</string>
+    <string name="github">GitHub</string>
     <string name="back">返回</string>
 </resources>
