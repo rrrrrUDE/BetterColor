@@ -38,7 +38,6 @@ class BetterColorModule : XposedModule() {
         systemUiLoader?.let { loader ->
             param.setSavedInstanceState((listOf(loader) + liveAlert?.pluginLoaders().orEmpty()).toTypedArray())
         }
-        liveAlert?.close()
         notificationMenuReveal?.close()
         cardHooks?.close()
         return true

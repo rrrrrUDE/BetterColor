@@ -85,14 +85,16 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.13.0")
     implementation("androidx.core:core:1.19.0")
     implementation("org.jetbrains.kotlinx:kotlinx-serialization-core:1.13.0")
+    implementation("com.materialkolor:material-color-utilities:6.1.0")
 
-    val miuix = "0.9.5-rc04"
+    val miuix = "0.9.5-rc06"
     implementation("top.yukonga.miuix.kmp:miuix-ui:$miuix")
     implementation("top.yukonga.miuix.kmp:miuix-icons-symbol:$miuix")
     implementation("top.yukonga.miuix.kmp:miuix-preference:$miuix")
     implementation("top.yukonga.miuix.kmp:miuix-blur:$miuix")
     implementation("top.yukonga.miuix.kmp:miuix-material:$miuix")
     implementation("top.yukonga.miuix.kmp:miuix-nav:$miuix")
+    implementation("top.yukonga.miuix.kmp:miuix-glass:$miuix")
 
     compileOnly("io.github.libxposed:api:102.0.0")
     implementation("io.github.libxposed:service:102.0.0")

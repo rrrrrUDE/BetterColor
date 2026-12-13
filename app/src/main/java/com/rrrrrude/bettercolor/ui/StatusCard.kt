@@ -19,10 +19,10 @@ import androidx.compose.ui.unit.dp
 import com.rrrrrude.bettercolor.BuildConfig
 import com.rrrrrude.bettercolor.R
 import com.rrrrrude.bettercolor.data.FrameworkStatus
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
@@ -47,7 +47,7 @@ fun StatusCard(status: FrameworkStatus?, dark: Boolean, monet: Boolean) {
         active -> Color(0xFF36D167)
         else -> Color(0xFFF39A38)
     }
-    Card(colors = CardDefaults.defaultColors(color = background)) {
+    GlassCard(colors = CardDefaults.defaultColors(color = background)) {
         Box(Modifier.fillMaxWidth()) {
             Icon(
                 painter = painterResource(if (active) R.drawable.ic_status_check else R.drawable.ic_status_warning),

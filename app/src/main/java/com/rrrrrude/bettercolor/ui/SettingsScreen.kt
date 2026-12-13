@@ -48,26 +48,30 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.anim.folmeSpring
-import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.SliderDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
+import top.yukonga.miuix.kmp.glass.GlassPopupVisuals
 import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SliderPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.ThemeColorSpec
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
-import top.yukonga.miuix.kmp.window.WindowDialog
 
 @Composable
 fun SettingsScreen(
     app: BetterColorApplication,
     status: FrameworkStatus?,
     padding: PaddingValues,
+    backdrop: Backdrop?,
     onAbout: () -> Unit,
 ) {
     val settings = app.settings
@@ -132,11 +136,11 @@ fun SettingsScreen(
     ) {
         item {
             SmallTitle(text = stringResource(R.string.appearance))
-            Card { AppearancePreferences(settings) }
+            GlassCard(colors = CardDefaults.defaultColors()) { AppearancePreferences(settings, backdrop) }
         }
         item {
             SmallTitle(text = stringResource(R.string.developer), modifier = Modifier.padding(top = 12.dp))
-            Card {
+            GlassCard(colors = CardDefaults.defaultColors()) {
                 SwitchPreference(
                     title = stringResource(R.string.debug_mode),
                     checked = settings.debugMode,
@@ -186,7 +190,10 @@ fun SettingsScreen(
             }
         }
         item {
-            Card(modifier = Modifier.padding(top = 16.dp)) {
+            GlassCard(
+                modifier = Modifier.padding(top = 16.dp),
+                colors = CardDefaults.defaultColors(),
+            ) {
                 ArrowPreference(
                     title = stringResource(R.string.about),
                     modifier = Modifier.navTransitionSource(
@@ -200,15 +207,17 @@ fun SettingsScreen(
         }
     }
 
-    WindowDialog(
+    GlassDialog(
+        backdrop = backdrop,
+        material = overlayGlassMaterial(),
+        stroke = glassSurfaceStroke(),
         show = showExport,
         title = stringResource(R.string.export_logs),
         summary = stringResource(R.string.export_prompt),
         onDismissRequest = { showExport = false },
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            TextButton(
-                text = stringResource(R.string.save_logs),
+            GlassDialogButton(
                 modifier = Modifier.weight(1f),
                 onClick = {
                     exportArchive { archive ->
@@ -216,9 +225,8 @@ fun SettingsScreen(
                         saveLauncher.launch("BetterColor-logs.zip")
                     }
                 },
-            )
-            TextButton(
-                text = shareTitle,
+            ) { Text(stringResource(R.string.save_logs)) }
+            GlassDialogButton(
                 modifier = Modifier.weight(1f),
                 onClick = {
                     exportArchive { archive ->
@@ -226,18 +234,24 @@ fun SettingsScreen(
                         context.startActivity(Intent.createChooser(shareIntent(uri), shareTitle))
                     }
                 },
-            )
+            ) { Text(shareTitle) }
         }
     }
-    WindowDialog(
+    GlassDialog(
+        backdrop = backdrop,
+        material = overlayGlassMaterial(),
+        stroke = glassSurfaceStroke(),
         show = message != null,
         title = stringResource(R.string.export_logs),
         summary = message?.let { stringResource(it) },
         onDismissRequest = { message = null },
     ) {
-        TextButton(text = stringResource(android.R.string.ok), onClick = { message = null })
+        GlassDialogButton(onClick = { message = null }) { Text(stringResource(android.R.string.ok)) }
     }
-    WindowDialog(
+    GlassDialog(
+        backdrop = backdrop,
+        material = overlayGlassMaterial(),
+        stroke = glassSurfaceStroke(),
         show = settings.debugMode && debugLog != null,
         title = stringResource(R.string.debug_output),
         onDismissRequest = { debugLog = null },
@@ -251,8 +265,10 @@ fun SettingsScreen(
 }
 
 @Composable
-private fun AppearancePreferences(settings: AppSettings) {
-    OverlayDropdownPreference(
+private fun AppearancePreferences(settings: AppSettings, backdrop: Backdrop?) {
+    val popupVisuals = glassPopupVisuals()
+    GlassDropdownPreference(
+        backdrop = backdrop,
         items = listOf(
             stringResource(R.string.theme_system),
             stringResource(R.string.theme_light),
@@ -263,10 +279,11 @@ private fun AppearancePreferences(settings: AppSettings) {
         ),
         selectedIndex = settings.theme,
         title = stringResource(R.string.theme),
+        visuals = popupVisuals,
         onSelectedIndexChange = settings::selectTheme,
     )
     ExpandablePreferences(visible = settings.monetEnabled) {
-        MonetPreferences(settings)
+        MonetPreferences(settings, backdrop, popupVisuals)
     }
     SwitchPreference(
         title = stringResource(R.string.blur),
@@ -304,25 +321,31 @@ private fun ExpandablePreferences(visible: Boolean, content: @Composable () -> U
 }
 
 @Composable
-private fun MonetPreferences(settings: AppSettings) {
-    OverlayDropdownPreference(
+private fun MonetPreferences(settings: AppSettings, backdrop: Backdrop?, popupVisuals: GlassPopupVisuals) {
+    GlassDropdownPreference(
+        backdrop = backdrop,
         items = MonetAccent.entries.map { stringResource(it.label) },
         selectedIndex = settings.monetAccent.ordinal,
         title = stringResource(R.string.monet_accent),
+        visuals = popupVisuals,
         onSelectedIndexChange = { settings.selectMonetAccent(MonetAccent.entries[it]) },
     )
-    OverlayDropdownPreference(
+    GlassDropdownPreference(
+        backdrop = backdrop,
         items = MonetPaletteStyles.map {
             if (it == ThemePaletteStyle.TonalSpot) "Tonal Spot" else it.name
         },
         selectedIndex = MonetPaletteStyles.indexOf(settings.monetPalette),
         title = stringResource(R.string.monet_palette),
+        visuals = popupVisuals,
         onSelectedIndexChange = { settings.selectMonetPalette(MonetPaletteStyles[it]) },
     )
-    OverlayDropdownPreference(
+    GlassDropdownPreference(
+        backdrop = backdrop,
         items = listOf(stringResource(R.string.color_spec_2021), stringResource(R.string.color_spec_2025)),
         selectedIndex = settings.monetSpec.ordinal,
         title = stringResource(R.string.monet_color_spec),
+        visuals = popupVisuals,
         onSelectedIndexChange = { settings.selectMonetSpec(ThemeColorSpec.entries[it]) },
     )
 }

@@ -90,7 +90,6 @@
     <string name="export_failed">无法导出应用日志</string>
     <string name="about">关于</string>
     <string name="about_view_source">查看源码</string>
-    <string name="author">rrrrrUDE!</string>
     <string name="github">GitHub</string>
     <string name="back">返回</string>
 </resources>

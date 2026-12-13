@@ -21,15 +21,20 @@ import com.rrrrrude.bettercolor.data.FeatureSetting
 import com.rrrrrude.bettercolor.data.FrameworkConnection
 import com.rrrrrude.bettercolor.data.RestartTarget
 import kotlinx.serialization.Serializable
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.TopAppBar
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
+import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.symbol.toImageVector
@@ -51,11 +56,11 @@ internal enum class FeaturePage(
 internal fun FeaturesScreen(padding: PaddingValues, open: (FeaturePage) -> Unit) {
     FeatureList(padding) {
         SmallTitle(text = stringResource(R.string.feature_global))
-        Card {
+        GlassCard(colors = CardDefaults.defaultColors()) {
             FeatureLink(FeaturePage.LiquidGlass, open)
         }
         SmallTitle(text = stringResource(R.string.feature_local))
-        Card {
+        GlassCard(colors = CardDefaults.defaultColors()) {
             FeatureLink(FeaturePage.SystemUi, open)
             FeatureLink(FeaturePage.Launcher, open)
         }
@@ -67,17 +72,27 @@ internal fun FeatureDetailScreen(
     page: FeaturePage,
     framework: FrameworkConnection,
     restarter: AppRestarter,
+    blur: Boolean,
     open: (FeaturePage) -> Unit,
     onBack: () -> Unit,
 ) {
     val scroll = MiuixScrollBehavior()
+    val backdrop = if (blur) rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface) else null
     Scaffold(
         topBar = {
-            TopAppBar(
+            GlassTopAppBar(
                 title = stringResource(page.title),
                 scrollBehavior = scroll,
+                backdrop = backdrop,
+                progressiveBlur = blur,
+                fill = legacyHeaderButtonFill(),
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    GlassIconButton(
+                        onClick = onBack,
+                        inheritTopBarMaterial = false,
+                        backdrop = backdrop,
+                        material = headerGlassMaterial(),
+                    ) {
                         Icon(
                             imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
                             contentDescription = stringResource(R.string.back),
@@ -85,24 +100,31 @@ internal fun FeatureDetailScreen(
                     }
                 },
                 actions = {
-                    page.restartTarget?.let { RestartAction(it, page.title, restarter) }
+                    page.restartTarget?.let { RestartAction(it, page.title, restarter, backdrop) }
                 },
             )
         },
     ) { padding ->
-        FeatureList(padding, Modifier.nestedScroll(scroll.nestedScrollConnection)) {
+        val capture = if (backdrop == null) Modifier else Modifier.layerBackdrop(backdrop)
+        FeatureList(padding, capture.nestedScroll(scroll.nestedScrollConnection)) {
             when (page) {
-                FeaturePage.SystemUi -> Card {
+                FeaturePage.SystemUi -> GlassCard(colors = CardDefaults.defaultColors()) {
                     FeatureLink(FeaturePage.LiveAlert, open)
                     FeatureLink(FeaturePage.Notifications, open)
                 }
-                FeaturePage.Launcher -> Card { FeatureLink(FeaturePage.Dock, open) }
-                FeaturePage.LiveAlert -> Card { FeatureSwitch(FeatureSetting.LiveAlert, framework) }
-                FeaturePage.Notifications -> Card {
+                FeaturePage.Launcher -> GlassCard(colors = CardDefaults.defaultColors()) {
+                    FeatureLink(FeaturePage.Dock, open)
+                }
+                FeaturePage.LiveAlert -> GlassCard(colors = CardDefaults.defaultColors()) {
+                    FeatureSwitch(FeatureSetting.LiveAlert, framework)
+                }
+                FeaturePage.Notifications -> GlassCard(colors = CardDefaults.defaultColors()) {
                     FeatureSwitch(FeatureSetting.Notification, framework)
                     FeatureSwitch(FeatureSetting.PreventNotificationSwipeDismiss, framework)
                 }
-                FeaturePage.Dock -> Card { FeatureSwitch(FeatureSetting.ForceDock, framework) }
+                FeaturePage.Dock -> GlassCard(colors = CardDefaults.defaultColors()) {
+                    FeatureSwitch(FeatureSetting.ForceDock, framework)
+                }
                 FeaturePage.LiquidGlass -> Unit
             }
         }
@@ -127,7 +149,15 @@ private fun FeatureList(padding: PaddingValues, modifier: Modifier = Modifier, c
 
 @Composable
 private fun FeatureLink(page: FeaturePage, open: (FeaturePage) -> Unit) {
-    ArrowPreference(title = stringResource(page.title), onClick = { open(page) })
+    ArrowPreference(
+        title = stringResource(page.title),
+        modifier = Modifier.navTransitionSource(
+            route = ScreenRoute.Feature(page),
+            containerColor = MiuixTheme.colorScheme.surfaceContainer,
+            sourceKey = page.name,
+        ),
+        onClick = { open(page) },
+    )
 }
 
 @Composable

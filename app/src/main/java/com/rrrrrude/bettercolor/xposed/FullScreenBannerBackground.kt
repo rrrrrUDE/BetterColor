@@ -6,7 +6,6 @@ import android.service.notification.StatusBarNotification
 import android.view.View
 import android.view.ViewGroup
 import com.rrrrrude.bettercolor.data.FeatureSetting
-import kotlin.math.roundToInt
 
 internal object FullScreenBannerBackground {
     private const val PACKAGE = "com.oplus.systemui.notification.interruption.fullscreenbanner"
@@ -20,14 +19,14 @@ internal object FullScreenBannerBackground {
     fun install(loader: ClassLoader, hooks: CardBackgroundHooks) {
         val container = hooks.findClass(loader, CONTAINER) ?: return
         val bannerField = hooks.findField(container, "mFullScreenBanner") ?: return
+        val usesBlur = hooks.findField(container, "mUseBlurBannerBg")
         val helperField = hooks.findField(container, "mHelper")
         val helper = hooks.findClass(loader, HELPER)
         val entryField = helper?.let { hooks.findField(it, "mLastNotificationEntry") }
         val getSbn = hooks.findClass(loader, ENTRY)?.let { runCatching { it.getMethod("getSbn") }.getOrNull() }
 
-        fun enabled(containerView: View?): Boolean {
-            if (hooks.isEnabled(FeatureSetting.Notification)) return true
-            if (containerView == null || !hooks.isEnabled(FeatureSetting.LiveAlert)) return false
+        fun isLowBatteryBanner(containerView: View?): Boolean {
+            if (containerView == null) return false
             val bannerHelper = helperField?.get(containerView) ?: return false
             val entry = entryField?.get(bannerHelper) ?: return false
             val sbn = getSbn?.invoke(entry) as? StatusBarNotification ?: return false
@@ -40,9 +39,9 @@ internal object FullScreenBannerBackground {
         ) { chain ->
             val parent = chain.thisObject as View
             val child = chain.getArg(1) as View
-            if (child === bannerField.get(parent)) {
-                hooks.track(parent)
-                hooks.setBackgroundOpacity(child, enabled(parent))
+            if (child === bannerField.get(parent) && usesBlur?.getBoolean(parent) == false) {
+                val additionalFeature = FeatureSetting.LiveAlert.takeIf { isLowBatteryBanner(parent) }
+                hooks.trackPlainBackground(child, FeatureSetting.Notification, additionalFeature)
             }
             chain.proceed()
         }
@@ -57,10 +56,12 @@ internal object FullScreenBannerBackground {
             val bannerContainer = root?.let { parent ->
                 (0 until parent.childCount).asSequence().map(parent::getChildAt).firstOrNull(container::isInstance)
             }
-            if (!enabled(bannerContainer)) return@intercept chain.proceed()
+            val enabled = hooks.isEnabled(FeatureSetting.Notification) ||
+                (hooks.isEnabled(FeatureSetting.LiveAlert) && isLowBatteryBanner(bannerContainer))
+            if (!enabled) return@intercept chain.proceed()
             val paint = paintField.get(view) as? Paint ?: return@intercept chain.proceed()
             val original = paint.alpha
-            paint.alpha = (original * CARD_BACKGROUND_ALPHA).roundToInt()
+            paint.alpha = translucentAlpha(original)
             try {
                 chain.proceed()
             } finally {

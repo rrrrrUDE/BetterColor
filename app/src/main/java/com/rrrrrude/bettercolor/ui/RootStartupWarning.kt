@@ -10,19 +10,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.rrrrrude.bettercolor.BetterColorApplication
 import com.rrrrrude.bettercolor.R
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.window.WindowDialog
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 
 private enum class RootStartup { Pending, Warning, Proceed }
 
 @Composable
-internal fun RootStartupWarning(app: BetterColorApplication, dark: Boolean, onExit: () -> Unit) {
+internal fun RootStartupWarning(app: BetterColorApplication, backdrop: Backdrop?, onExit: () -> Unit) {
     var startup by rememberSaveable { mutableStateOf(RootStartup.Pending) }
     LaunchedEffect(app) {
         if (startup == RootStartup.Pending) {
@@ -34,41 +35,33 @@ internal fun RootStartupWarning(app: BetterColorApplication, dark: Boolean, onEx
         }
     }
 
-    WindowDialog(
+    GlassDialog(
+        backdrop = backdrop,
+        material = overlayGlassMaterial(),
+        stroke = glassSurfaceStroke(),
+        onDismissRequest = {},
         show = startup == RootStartup.Warning,
         title = stringResource(R.string.root_warning_title),
         summary = stringResource(R.string.root_warning_message),
         largeScreen = true,
     ) {
-        val secondaryColors = ButtonDefaults.textButtonColors(
-            color = if (dark) Color(0xFF383838) else Color(0xFFE9E9E9),
-            textColor = if (dark) Color.White else Color(0xFF222222),
-        )
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(
-                text = stringResource(R.string.root_warning_continue),
+            GlassDialogButton(
                 modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.textButtonColorsPrimary(
-                    color = Color(0xFF1464D2),
-                    textColor = Color.White,
-                ),
+                role = GlassDialogButtonRole.Primary,
                 onClick = { startup = RootStartup.Proceed },
-            )
-            TextButton(
-                text = stringResource(R.string.root_warning_suppress),
+            ) { Text(stringResource(R.string.root_warning_continue)) }
+            GlassDialogButton(
                 modifier = Modifier.fillMaxWidth(),
-                colors = secondaryColors,
                 onClick = {
                     app.settings.suppressRootWarning()
                     startup = RootStartup.Proceed
                 },
-            )
-            TextButton(
-                text = stringResource(R.string.root_warning_exit),
+            ) { Text(stringResource(R.string.root_warning_suppress)) }
+            GlassDialogButton(
                 modifier = Modifier.fillMaxWidth(),
-                colors = secondaryColors,
                 onClick = onExit,
-            )
+            ) { Text(stringResource(R.string.root_warning_exit)) }
         }
     }
 }

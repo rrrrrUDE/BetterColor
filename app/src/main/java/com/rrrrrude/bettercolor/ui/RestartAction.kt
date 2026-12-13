@@ -19,7 +19,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -30,18 +29,20 @@ import com.rrrrrude.bettercolor.R
 import com.rrrrrude.bettercolor.data.AppRestarter
 import com.rrrrrude.bettercolor.data.RestartTarget
 import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.TextButton
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.blur.Backdrop
+import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassDialogButton
+import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
+import top.yukonga.miuix.kmp.glass.GlassIconButton
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.Refresh
 import top.yukonga.miuix.kmp.layout.DialogDefaults
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
 import top.yukonga.miuix.kmp.symbol.toImageVector
 
 @Composable
-internal fun RestartAction(target: RestartTarget, @StringRes titleRes: Int, restarter: AppRestarter) {
+internal fun RestartAction(target: RestartTarget, @StringRes titleRes: Int, restarter: AppRestarter, backdrop: Backdrop?) {
     var showConfirmation by rememberSaveable(target) { mutableStateOf(false) }
     val restarting by restarter.restarting.collectAsState()
     val targetName = stringResource(titleRes)
@@ -50,10 +51,18 @@ internal fun RestartAction(target: RestartTarget, @StringRes titleRes: Int, rest
     val windowSize = LocalWindowInfo.current.containerDpSize
     val wide = windowSize.width > windowSize.height && windowSize.width >= 560.dp
 
-    IconButton(enabled = !restarting, onClick = { showConfirmation = true }) {
+    GlassIconButton(
+        onClick = { if (!restarting) showConfirmation = true },
+        inheritTopBarMaterial = false,
+        backdrop = backdrop,
+        material = headerGlassMaterial(),
+    ) {
         Icon(imageVector = MiuixIcons.Symbol.Refresh.toImageVector(), contentDescription = actionName)
     }
-    OverlayDialog(
+    GlassDialog(
+        backdrop = backdrop,
+        material = overlayGlassMaterial(),
+        stroke = glassSurfaceStroke(),
         show = showConfirmation && !restarting,
         maxWidth = if (wide) 560.dp else DialogDefaults.MaxWidth,
         title = stringResource(R.string.restart_confirmation_title),
@@ -114,18 +123,13 @@ private fun RestartTargetItem(target: RestartTarget, fallbackName: String, modif
 
 @Composable
 private fun RowScope.RestartButtons(onCancel: () -> Unit, onConfirm: () -> Unit) {
-    TextButton(
-        text = stringResource(android.R.string.cancel),
+    GlassDialogButton(
         modifier = Modifier.weight(1f),
         onClick = onCancel,
-    )
-    TextButton(
-        text = stringResource(R.string.restart_confirm),
+    ) { Text(stringResource(android.R.string.cancel)) }
+    GlassDialogButton(
+        role = GlassDialogButtonRole.Primary,
         modifier = Modifier.weight(1f),
-        colors = ButtonDefaults.textButtonColorsPrimary(
-            color = Color(0xFF1464D2),
-            textColor = Color.White,
-        ),
         onClick = onConfirm,
-    )
+    ) { Text(stringResource(R.string.restart_confirm)) }
 }

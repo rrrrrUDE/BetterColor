@@ -1,6 +1,7 @@
 package com.rrrrrude.bettercolor.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
@@ -23,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -31,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -46,7 +49,7 @@ import com.rrrrrude.bettercolor.R
 import com.rrrrrude.bettercolor.data.FrameworkStatus
 import com.rrrrrude.bettercolor.ui.liquid.FloatingBottomBar
 import com.rrrrrude.bettercolor.ui.liquid.FloatingBottomBarItem
-import kotlinx.coroutines.flow.filterNotNull
+import com.rrrrrude.bettercolor.ui.liquid.MainPagerState
 import kotlinx.serialization.Serializable
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -55,13 +58,13 @@ import top.yukonga.miuix.kmp.basic.NavigationBarItem
 import top.yukonga.miuix.kmp.basic.NavigationItem
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurColors
 import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.GridView
 import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
@@ -73,15 +76,12 @@ import top.yukonga.miuix.kmp.nav.transition.NavTransitions
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.PagerNavigationSpringSpec
-import top.yukonga.miuix.kmp.utils.springAnimateToPage
 
 private enum class MainPage(val label: Int) {
     Home(R.string.home),
     Features(R.string.features),
     Settings(R.string.settings),
 }
-
-private class PageRequest(val index: Int)
 
 @Serializable
 internal sealed interface ScreenRoute : NavKey {
@@ -96,19 +96,23 @@ internal sealed interface ScreenRoute : NavKey {
 }
 
 @Composable
-fun BetterColorScreen(app: BetterColorApplication, dark: Boolean) {
+fun BetterColorScreen(app: BetterColorApplication, dark: Boolean, onExit: () -> Unit) {
     val status by app.framework.status.collectAsState()
     val active = status != null
     val navigator = rememberNavController<ScreenRoute>(ScreenRoute.Main)
     LaunchedEffect(navigator, active) {
         if (!active) navigator.popUntil { it !is ScreenRoute.Feature }
     }
-    NavDisplay(navController = navigator, modifier = Modifier.fillMaxSize()) {
+    NavDisplay(
+        navController = navigator,
+        modifier = Modifier.fillMaxSize(),
+    ) {
         entry<ScreenRoute.Main> {
             MainTabs(
                 app,
                 dark,
                 status,
+                onExit = onExit,
                 isCurrent = navigator.backStack.lastOrNull() == ScreenRoute.Main,
                 onFeature = { page ->
                     if (active && navigator.backStack.lastOrNull() == ScreenRoute.Main) {
@@ -143,6 +147,7 @@ fun BetterColorScreen(app: BetterColorApplication, dark: Boolean) {
                 route.page,
                 app.framework,
                 app.appRestarter,
+                blur = app.settings.blur,
                 open = { page -> if (isCurrent) navigator.push(ScreenRoute.Feature(page)) },
                 onBack = { if (isCurrent) navigator.pop() },
             )
@@ -155,6 +160,7 @@ private fun MainTabs(
     app: BetterColorApplication,
     dark: Boolean,
     status: FrameworkStatus?,
+    onExit: () -> Unit,
     isCurrent: Boolean,
     onFeature: (FeaturePage) -> Unit,
     onAbout: () -> Unit,
@@ -165,33 +171,24 @@ private fun MainTabs(
     val pager = remember(pages) {
         PagerState(currentPage = pages.indexOf(selectedPage).coerceAtLeast(0), pageCount = { pages.size })
     }
-    var request by remember(pager) { mutableStateOf<PageRequest?>(null) }
-    val activeRequest = request
-    val selectedIndex = activeRequest?.index ?: pager.currentPage
-    LaunchedEffect(pager, activeRequest) {
-        if (activeRequest == null) return@LaunchedEffect
-        try {
-            pager.springAnimateToPage(activeRequest.index)
-        } finally {
-            if (request === activeRequest) request = null
-        }
+    val scope = rememberCoroutineScope()
+    val mainPager = remember(pager, scope) { MainPagerState(pager, scope) }
+    val selectedIndex = mainPager.selectedPage
+    LaunchedEffect(pager, pager.currentPage) {
+        mainPager.syncPage()
     }
     LaunchedEffect(pager) {
-        snapshotFlow {
-            pager.settledPage.takeIf { request == null && !pager.isScrollInProgress }
-        }.filterNotNull().collect { settled ->
+        snapshotFlow { pager.settledPage }.collect { settled ->
             selectedPage = pages[settled]
         }
     }
     fun selectPage(page: MainPage) {
         val index = pages.indexOf(page)
-        if (request?.index == index) return
-        if (request == null && !pager.isScrollInProgress && pager.currentPage == index) return
-        request = PageRequest(index)
+        mainPager.animateToPage(index)
     }
 
     val surface = MiuixTheme.colorScheme.surface
-    val backdrop = if (settings.blur) rememberLayerBackdrop(backgroundColor = surface) else null
+    val bottomBarBackdrop = rememberLayerBackdrop(backgroundColor = surface)
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
         isBackEnabled = isCurrent && pages[selectedIndex] != MainPage.Home,
@@ -212,10 +209,9 @@ private fun MainTabs(
                 BottomBar(
                     tabs,
                     selectedIndex,
-                    pagePosition = { pager.currentPage + pager.currentPageOffsetFraction },
-                    requestedPage = { request?.index },
                     floating = settings.floatingBar,
-                    backdrop = backdrop,
+                    backdrop = bottomBarBackdrop,
+                    blurStandard = settings.blur,
                     dark = dark,
                 ) { index ->
                     pages.getOrNull(index)?.let(::selectPage)
@@ -225,7 +221,7 @@ private fun MainTabs(
     ) { padding ->
         Box(
             Modifier.fillMaxSize()
-                .then(if (backdrop == null) Modifier else Modifier.layerBackdrop(backdrop))
+                .layerBackdrop(bottomBarBackdrop)
                 .background(surface),
         ) {
             HorizontalPager(
@@ -233,15 +229,16 @@ private fun MainTabs(
                 modifier = Modifier.fillMaxSize(),
                 beyondViewportPageCount = 1,
                 flingBehavior = PagerDefaults.flingBehavior(pager, snapAnimationSpec = PagerNavigationSpringSpec),
+                overscrollEffect = null,
                 key = { pages[it] },
             ) { index ->
                 val page = pages[index]
                 TabPage(
-                    title = if (page == MainPage.Home) stringResource(R.string.app_name) else tabs[index].label,
+                    title = if (page == MainPage.Home) stringResource(R.string.app_name) else stringResource(page.label),
                     subtitle = if (page == MainPage.Settings) stringResource(R.string.version, BuildConfig.VERSION_NAME) else "",
                     bottomPadding = padding.calculateBottomPadding(),
-                    blur = settings.blur && page == MainPage.Settings,
-                ) { pagePadding ->
+                    blur = settings.blur,
+                ) { pagePadding, pageBackdrop ->
                     when (page) {
                         MainPage.Home -> LazyColumn(
                             modifier = Modifier.fillMaxSize(),
@@ -255,11 +252,12 @@ private fun MainTabs(
                             item { StatusCard(status, dark, monet = settings.monetEnabled) }
                         }
                         MainPage.Features -> FeaturesScreen(pagePadding, onFeature)
-                        MainPage.Settings -> SettingsScreen(app, status, pagePadding, onAbout = onAbout)
+                        MainPage.Settings -> SettingsScreen(app, status, pagePadding, pageBackdrop, onAbout = onAbout)
                     }
                 }
             }
         }
+        RootStartupWarning(app, backdrop = bottomBarBackdrop.takeIf { settings.blur }, onExit = onExit)
     }
 }
 
@@ -269,7 +267,7 @@ private fun TabPage(
     subtitle: String,
     bottomPadding: Dp,
     blur: Boolean,
-    content: @Composable (PaddingValues) -> Unit,
+    content: @Composable (PaddingValues, LayerBackdrop?) -> Unit,
 ) {
     val scroll = MiuixScrollBehavior()
     val surface = MiuixTheme.colorScheme.surface
@@ -277,14 +275,13 @@ private fun TabPage(
     val direction = LocalLayoutDirection.current
     Scaffold(
         topBar = {
-            Box(Modifier.barBlur(backdrop, surface)) {
-                TopAppBar(
-                    title = title,
-                    subtitle = subtitle,
-                    color = if (backdrop == null) surface else Color.Transparent,
-                    scrollBehavior = scroll,
-                )
-            }
+            GlassTopAppBar(
+                title = title,
+                subtitle = subtitle,
+                backdrop = backdrop,
+                progressiveBlur = blur,
+                scrollBehavior = scroll,
+            )
         },
     ) { insets ->
         Box(
@@ -293,7 +290,7 @@ private fun TabPage(
                 .nestedScroll(scroll.nestedScrollConnection)
                 .padding(start = insets.calculateStartPadding(direction), end = insets.calculateEndPadding(direction)),
         ) {
-            content(PaddingValues(top = insets.calculateTopPadding(), bottom = bottomPadding))
+            content(PaddingValues(top = insets.calculateTopPadding(), bottom = bottomPadding), backdrop)
         }
     }
 }
@@ -302,10 +299,9 @@ private fun TabPage(
 private fun BottomBar(
     tabs: List<NavigationItem>,
     selected: Int,
-    pagePosition: () -> Float,
-    requestedPage: () -> Int?,
     floating: Boolean,
-    backdrop: LayerBackdrop?,
+    backdrop: LayerBackdrop,
+    blurStandard: Boolean,
     dark: Boolean,
     onSelect: (Int) -> Unit,
 ) {
@@ -315,20 +311,18 @@ private fun BottomBar(
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
             FloatingBottomBar(
                 selectedIndex = selected,
-                pagePosition = pagePosition,
-                requestedPage = requestedPage,
                 onSelected = onSelect,
                 backdrop = backdrop,
                 tabsCount = tabs.size,
                 isInDark = dark,
-                modifier = Modifier.padding(start = 28.dp, end = 28.dp, bottom = bottomPadding),
-            ) { activateTab, interactive ->
+                modifier = Modifier.pointerInput(Unit) { detectTapGestures {} }
+                    .padding(start = 28.dp, end = 28.dp, bottom = bottomPadding),
+            ) { activateTab ->
                 tabs.forEachIndexed { index, item ->
                     FloatingBottomBarItem(
                         selected = selected == index,
                         onClick = { activateTab(index) },
                         modifier = Modifier.defaultMinSize(minWidth = 76.dp),
-                        interactive = interactive,
                     ) {
                         Icon(imageVector = item.icon, contentDescription = null)
                         Text(
@@ -345,8 +339,18 @@ private fun BottomBar(
         }
     } else {
         val surface = MiuixTheme.colorScheme.surface
-        Box(Modifier.barBlur(backdrop, surface)) {
-            NavigationBar(color = if (backdrop == null) surface else Color.Transparent) {
+        val modifier = if (blurStandard) {
+            Modifier.textureBlur(
+                backdrop = backdrop,
+                shape = RectangleShape,
+                blurRadius = 25f,
+                colors = BlurColors(blendColors = listOf(BlendColorEntry(color = surface.copy(alpha = 0.87f)))),
+            )
+        } else {
+            Modifier
+        }
+        Box(modifier) {
+            NavigationBar(color = if (blurStandard) Color.Transparent else surface) {
                 tabs.forEachIndexed { index, item ->
                     NavigationBarItem(
                         modifier = Modifier.weight(1f),
@@ -360,11 +364,3 @@ private fun BottomBar(
         }
     }
 }
-
-internal fun Modifier.barBlur(backdrop: LayerBackdrop?, surface: Color): Modifier =
-    if (backdrop == null) this else textureBlur(
-        backdrop = backdrop,
-        shape = RectangleShape,
-        blurRadius = 25f,
-        colors = BlurColors(blendColors = listOf(BlendColorEntry(color = surface.copy(alpha = 0.87f)))),
-    )

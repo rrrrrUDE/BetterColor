@@ -1,7 +1,6 @@
 package com.rrrrrude.bettercolor.ui.liquid
 
 import androidx.compose.runtime.Immutable
-import androidx.compose.runtime.Stable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.BlurEffect
@@ -33,12 +32,7 @@ data class InnerShadow(
     val color: Color = Color.Black.copy(alpha = 0.15f),
     val alpha: Float = 1f,
     val blendMode: BlendMode = DrawScope.DefaultBlendMode,
-) {
-    companion object {
-        @Stable
-        val Default: InnerShadow = InnerShadow()
-    }
-}
+)
 
 fun Modifier.innerShadow(
     shape: Shape,

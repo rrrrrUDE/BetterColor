@@ -41,14 +41,10 @@ import androidx.compose.ui.unit.dp
 import com.rrrrrude.bettercolor.BuildConfig
 import com.rrrrrude.bettercolor.R
 import com.rrrrrude.bettercolor.ui.effect.BgEffectBackground
-import com.rrrrrude.bettercolor.ui.effect.ColorBlendToken
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
-import top.yukonga.miuix.kmp.basic.IconButton
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTopAppBar
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurBlendMode
@@ -57,9 +53,14 @@ import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.blur.textureBlur
+import top.yukonga.miuix.kmp.glass.GlassCard
+import top.yukonga.miuix.kmp.glass.GlassIconButton
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar
+import top.yukonga.miuix.kmp.glass.glassPanel
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.symbol.ChevronBackward
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.symbol.toImageVector
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -82,29 +83,37 @@ fun AboutScreen(dark: Boolean, blur: Boolean, onBack: () -> Unit) {
     }
     val enableBlur = blur && isRuntimeShaderSupported()
     val barBackdrop = if (enableBlur) rememberLayerBackdrop(backgroundColor = colors.surface) else null
+    val buttonFill = legacyHeaderButtonFill()
     val scrolled by remember { derivedStateOf { scrollProgress == 1f } }
     Scaffold(
         topBar = {
-            Box(Modifier.barBlur(barBackdrop.takeIf { scrolled }, colors.surface)) {
-                SmallTopAppBar(
-                    title = stringResource(R.string.about),
-                    color = if (scrolled && barBackdrop == null) colors.surface else Color.Transparent,
-                    titleColor = colors.onSurface.copy(alpha = ((scrollProgress - 0.35f) / 0.65f).coerceIn(0f, 1f)),
-                    scrollBehavior = scroll,
-                    navigationIcon = {
-                        val direction = LocalLayoutDirection.current
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
-                                contentDescription = stringResource(R.string.back),
-                                modifier = Modifier.graphicsLayer {
-                                    scaleX = if (direction == LayoutDirection.Rtl) -1f else 1f
-                                },
-                            )
-                        }
-                    },
-                )
-            }
+            GlassTopAppBar(
+                title = stringResource(R.string.about),
+                expandable = false,
+                backdrop = barBackdrop,
+                progressiveBlur = enableBlur,
+                fill = buttonFill,
+                titleAlpha = { ((scrollProgress - 0.35f) / 0.65f).coerceIn(0f, 1f) },
+                backgroundAlpha = { scrollProgress },
+                scrollBehavior = scroll,
+                navigationIcon = {
+                    val direction = LocalLayoutDirection.current
+                    GlassIconButton(
+                        onClick = onBack,
+                        inheritTopBarMaterial = false,
+                        backdrop = barBackdrop,
+                        material = headerGlassMaterial(),
+                    ) {
+                        Icon(
+                            imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
+                            contentDescription = stringResource(R.string.back),
+                            modifier = Modifier.graphicsLayer {
+                                scaleX = if (direction == LayoutDirection.Rtl) -1f else 1f
+                            },
+                        )
+                    }
+                },
+            )
         },
     ) { padding ->
         val direction = LocalLayoutDirection.current
@@ -154,22 +163,22 @@ fun AboutScreen(dark: Boolean, blur: Boolean, onBack: () -> Unit) {
                     item(key = "links") {
                         Box(Modifier.fillParentMaxHeight().widthIn(max = 640.dp).fillMaxWidth()) {
                             val cardBlur = if (backgroundBackdrop != null) {
-                                Modifier.textureBlur(
+                                Modifier.glassPanel(
                                     backdrop = backgroundBackdrop,
-                                    shape = RoundedCornerShape(16.dp),
-                                    blurRadius = 60f,
-                                    colors = BlurColors(
-                                        blendColors = if (dark) ColorBlendToken.Overlay_Thin_Light
-                                            else ColorBlendToken.Pured_Regular_Light,
-                                    ),
+                                    shape = GlassShape(20.dp),
+                                    material = overlayGlassMaterial(),
+                                    stroke = glassSurfaceStroke(),
+                                    shadow = null,
+                                    shading = false,
                                 )
                             } else {
                                 Modifier
                             }
-                            Card(
+                            GlassCard(
                                 modifier = Modifier.fillMaxWidth().then(cardBlur),
                                 colors = CardDefaults.defaultColors(
                                     color = if (backgroundBackdrop == null) colors.surfaceContainer else Color.Transparent,
+                                    contentColor = colors.onSurfaceContainer,
                                 ),
                             ) {
                                 ArrowPreference(
