@@ -70,6 +70,7 @@ import top.yukonga.miuix.kmp.icon.symbol.GridView
 import top.yukonga.miuix.kmp.icon.symbol.HomeScreen
 import top.yukonga.miuix.kmp.icon.symbol.Settings
 import top.yukonga.miuix.kmp.nav.core.NavDisplay
+import top.yukonga.miuix.kmp.nav.core.NavDisplayEffects
 import top.yukonga.miuix.kmp.nav.core.NavKey
 import top.yukonga.miuix.kmp.nav.core.rememberNavController
 import top.yukonga.miuix.kmp.nav.transition.NavTransitions
@@ -106,6 +107,7 @@ fun BetterColorScreen(app: BetterColorApplication, dark: Boolean, onExit: () -> 
     NavDisplay(
         navController = navigator,
         modifier = Modifier.fillMaxSize(),
+        effects = NavDisplayEffects(dimAmount = 0f),
     ) {
         entry<ScreenRoute.Main> {
             MainTabs(
