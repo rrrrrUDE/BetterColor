@@ -87,6 +87,15 @@ internal object NotificationSwipeDismissal {
             val event = chain.getArg(0) as MotionEvent
             val row = chain.getArg(1) as View
             val menu = chain.getArg(3)
+            val velocity = chain.getArg(2) as Float
+            if (dismissalHooked && event.actionMasked == MotionEvent.ACTION_UP &&
+                menuClass.isInstance(menu) && isProtectedRow(helper, row) &&
+                getExposedMenuView.invoke(helper) === row && velocity > 0f
+            ) {
+                onSnapClosed.invoke(menu)
+                snapClosed.invoke(helper, row, velocity)
+                return@intercept null
+            }
             val previousHelper = handlingMenu.get()
             val previousRelease = menuRelease.get()
             val protect = dismissalHooked && event.actionMasked == MotionEvent.ACTION_UP &&
