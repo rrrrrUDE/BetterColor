@@ -304,7 +304,7 @@ private fun AppearancePreferences(settings: AppSettings, backdrop: Backdrop?) {
 }
 
 @Composable
-private fun ExpandablePreferences(visible: Boolean, content: @Composable () -> Unit) {
+internal fun ExpandablePreferences(visible: Boolean, content: @Composable () -> Unit) {
     AnimatedVisibility(
         visible = visible,
         enter = expandVertically(

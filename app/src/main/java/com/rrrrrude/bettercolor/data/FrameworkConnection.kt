@@ -32,6 +32,8 @@ class FrameworkConnection(private val logs: AppLogs, private val settings: AppSe
     val status = connection.asStateFlow()
     private val featureState = MutableStateFlow<Set<FeatureSetting>?>(null)
     internal val features = featureState.asStateFlow()
+    private val recentTaskCountState = MutableStateFlow(1)
+    internal val recentTaskCount = recentTaskCountState.asStateFlow()
     private val animationLevelState = MutableStateFlow<Int?>(null)
     internal val animationLevel = animationLevelState.asStateFlow()
     private var service: XposedService? = null
@@ -66,6 +68,24 @@ class FrameworkConnection(private val logs: AppLogs, private val settings: AppSe
         }
     }
 
+    internal fun changeRecentTaskCount(count: Int) {
+        val next = count.coerceAtLeast(1)
+        scope.launch {
+            featureLock.withLock {
+                val preferences = featurePreferences ?: return@withLock
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        check(preferences.edit().putInt(FeatureSetting.DOCK_RECENT_TASK_COUNT, next).commit())
+                    }
+                }
+                if (featurePreferences === preferences) {
+                    result.onSuccess { recentTaskCountState.value = next }
+                        .onFailure { logs.info("Unable to change Dock recent task count: ${it.javaClass.simpleName}") }
+                }
+            }
+        }
+    }
+
     private fun SharedPreferences.readFeatures(): Set<FeatureSetting> =
         FeatureSetting.entries.filterTo(mutableSetOf()) { getBoolean(it.key, false) }
 
@@ -77,6 +97,7 @@ class FrameworkConnection(private val logs: AppLogs, private val settings: AppSe
                     connection.value = null
                     featurePreferences = null
                     featureState.value = null
+                    recentTaskCountState.value = 1
                     val framework = withContext(Dispatchers.IO) {
                         runCatching { FrameworkStatus(bound.frameworkName, bound.frameworkVersion, bound.apiVersion) }
                     }
@@ -89,13 +110,14 @@ class FrameworkConnection(private val logs: AppLogs, private val settings: AppSe
                         val features = withContext(Dispatchers.IO) {
                             runCatching {
                                 val preferences = bound.getRemotePreferences(FeatureSetting.GROUP)
-                                preferences to preferences.readFeatures()
+                                Triple(preferences, preferences.readFeatures(), preferences.getInt(FeatureSetting.DOCK_RECENT_TASK_COUNT, 1).coerceAtLeast(1))
                             }
                         }
                         if (service !== bound) return@launch
-                        features.onSuccess { (preferences, enabled) ->
+                        features.onSuccess { (preferences, enabled, recentTaskCount) ->
                             featurePreferences = preferences
                             featureState.value = enabled
+                            recentTaskCountState.value = recentTaskCount
                         }.onFailure { logs.info("Feature preferences unavailable: ${it.javaClass.simpleName}") }
                     }
                 }
@@ -108,6 +130,7 @@ class FrameworkConnection(private val logs: AppLogs, private val settings: AppSe
                         connection.value = null
                         featurePreferences = null
                         featureState.value = null
+                        recentTaskCountState.value = 1
                         logs.info("Framework disconnected")
                     }
                 }

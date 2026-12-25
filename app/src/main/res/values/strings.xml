@@ -14,6 +14,9 @@
     <string name="feature_dock">Dock</string>
     <string name="force_dock">强制启用 Dock</string>
     <string name="force_dock_summary">启用后将会启用平板样式的Dock，重启桌面生效</string>
+    <string name="custom_dock_recent_tasks">自定义最近任务数量</string>
+    <string name="custom_dock_recent_tasks_summary">开启后可自定义 Dock 最近任务的显示数量</string>
+    <string name="dock_recent_task_count">最近任务显示数量</string>
     <string name="translucent_notifications">将通知卡片的背景改为半透明</string>
     <string name="prevent_notification_swipe_dismiss">禁止右滑消除通知</string>
     <string name="translucent_live_alert_cards">将流体云的背景改为半透明</string>

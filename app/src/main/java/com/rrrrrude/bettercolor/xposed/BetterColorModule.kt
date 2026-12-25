@@ -13,6 +13,7 @@ class BetterColorModule : XposedModule() {
     private var cardHooks: CardBackgroundHooks? = null
     private var notificationMenuReveal: NotificationMenuReveal? = null
     private var liveAlert: LiveAlertCardBackground? = null
+    private var dockRecentTasks: DockRecentTasks? = null
     private var forceDockOnStartup = false
 
     override fun onModuleLoaded(param: ModuleLoadedParam) {
@@ -23,18 +24,16 @@ class BetterColorModule : XposedModule() {
         if (!param.isFirstPackage) return
         when (param.packageName) {
             SYSTEM_UI -> install(param.classLoader)
-            ForceDock.PACKAGE -> {
-                forceDockOnStartup = runCatching {
-                    getRemotePreferences(FeatureSetting.GROUP).getBoolean(FeatureSetting.ForceDock.key, false)
-                }.onFailure { log(Log.WARN, "BetterColor", "Unable to read the Dock preference", it) }
-                    .getOrDefault(false)
-                if (forceDockOnStartup) ForceDock.install(this, param.classLoader)
-            }
+            ForceDock.PACKAGE -> installLauncher(param.classLoader)
         }
     }
 
     override fun onHotReloading(param: HotReloadingParam): Boolean {
-        if (forceDockOnStartup) param.setSavedInstanceState(true)
+        if (forceDockOnStartup || dockRecentTasks != null) {
+            param.setSavedInstanceState(true)
+        }
+        dockRecentTasks?.close()
+        dockRecentTasks = null
         systemUiLoader?.let { loader ->
             param.setSavedInstanceState((listOf(loader) + liveAlert?.pluginLoaders().orEmpty()).toTypedArray())
         }
@@ -47,9 +46,7 @@ class BetterColorModule : XposedModule() {
     override fun onHotReloaded(param: HotReloadedParam) {
         super.onHotReloaded(param)
         if (param.processName == ForceDock.PACKAGE && param.savedInstanceState == true) {
-            // The Launcher builds the hotseat at startup, so retain its startup configuration.
-            forceDockOnStartup = true
-            currentApplicationLoader()?.let { ForceDock.install(this, it) }
+            currentApplicationLoader()?.let(::installLauncher)
         }
         if (param.processName == SYSTEM_UI) {
             val loaders = (param.savedInstanceState as? Array<*>)?.filterIsInstance<ClassLoader>().orEmpty()
@@ -74,6 +71,15 @@ class BetterColorModule : XposedModule() {
         notificationMenuReveal = NotificationMenuReveal.install(this, loader, hooks)
         NotificationSwipeDismissal.install(this, loader, hooks)
         liveAlert = LiveAlertCardBackground(hooks).also { it.installHost(loader) }
+    }
+
+    private fun installLauncher(loader: ClassLoader) {
+        val preferences = runCatching { getRemotePreferences(FeatureSetting.GROUP) }
+            .onFailure { log(Log.WARN, "BetterColor", "Unable to read Launcher preferences", it) }
+            .getOrNull() ?: return
+        forceDockOnStartup = preferences.getBoolean(FeatureSetting.ForceDock.key, false)
+        dockRecentTasks = DockRecentTasks(this, preferences).also { it.install(loader) }
+        if (forceDockOnStartup) ForceDock.install(this, loader)
     }
 
     private fun currentApplicationLoader(): ClassLoader? = runCatching {

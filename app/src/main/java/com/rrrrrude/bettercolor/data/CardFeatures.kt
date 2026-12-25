@@ -15,10 +15,16 @@ internal enum class FeatureSetting(
         requiresCardAnimation = false,
     ),
     LiveAlert("translucent_live_alert_cards", R.string.translucent_live_alert_cards),
-    ForceDock("force_dock", R.string.force_dock, requiresCardAnimation = false);
+    ForceDock("force_dock", R.string.force_dock, requiresCardAnimation = false),
+    CustomDockRecentTasks(
+        "custom_dock_recent_tasks",
+        R.string.custom_dock_recent_tasks,
+        requiresCardAnimation = false,
+    );
 
     companion object {
         const val GROUP = "systemui_features"
+        const val DOCK_RECENT_TASK_COUNT = "dock_recent_task_count"
     }
 }
 
