@@ -24,6 +24,8 @@ internal class CardBackgroundHooks(private val module: BetterColorModule, system
     )
 
     val preferences = module.getRemotePreferences(FeatureSetting.GROUP)
+    @Volatile private var enabledFeatures: Set<FeatureSetting> = emptySet()
+    private val enabledFeaturesLock = Any()
     private val canChangeBackgrounds = runCatching {
         val level = Class.forName(
             "com.oplusos.systemui.common.util.ScrimUtil", false, systemUiLoader,
@@ -34,13 +36,24 @@ internal class CardBackgroundHooks(private val module: BetterColorModule, system
     private val backgrounds = WeakHashMap<View, Unit>()
     private val plainBackgrounds = WeakHashMap<Drawable, PlainBackground>()
     private val preferenceListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == null || FeatureSetting.entries.any { it.requiresCardAnimation && it.key == key }) {
-            invalidateBackgrounds()
+        val changed = FeatureSetting.entries.filter { key == null || it.key == key }
+        if (changed.isNotEmpty()) {
+            synchronized(enabledFeaturesLock) {
+                enabledFeatures = if (key == null) {
+                    readEnabledFeatures()
+                } else {
+                    val feature = changed.single()
+                    if (preferences.getBoolean(feature.key, false)) enabledFeatures + feature
+                    else enabledFeatures - feature
+                }
+            }
+            if (key == null || changed.any { it.requiresCardAnimation }) invalidateBackgrounds()
         }
     }
 
     init {
         preferences.registerOnSharedPreferenceChangeListener(preferenceListener)
+        synchronized(enabledFeaturesLock) { enabledFeatures = readEnabledFeatures() }
         if (canChangeBackgrounds) {
             for (type in listOf(GradientDrawable::class.java, LayerDrawable::class.java)) {
                 intercept(type.getDeclaredMethod("draw", Canvas::class.java)) { chain ->
@@ -59,8 +72,10 @@ internal class CardBackgroundHooks(private val module: BetterColorModule, system
         }
     }
 
-    fun isEnabled(feature: FeatureSetting): Boolean =
-        canChangeBackgrounds && preferences.getBoolean(feature.key, false)
+    fun isEnabled(feature: FeatureSetting): Boolean = canChangeBackgrounds && feature in enabledFeatures
+
+    private fun readEnabledFeatures(): Set<FeatureSetting> =
+        FeatureSetting.entries.filterTo(mutableSetOf()) { preferences.getBoolean(it.key, false) }
 
     fun track(view: View) {
         synchronized(backgrounds) { backgrounds[view] = Unit }

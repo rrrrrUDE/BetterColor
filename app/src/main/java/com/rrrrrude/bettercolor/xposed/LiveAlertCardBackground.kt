@@ -7,6 +7,7 @@ import com.rrrrrude.bettercolor.data.FeatureSetting.LiveAlert
 
 internal class LiveAlertCardBackground(private val hooks: CardBackgroundHooks) {
     private val installedLoaders = linkedSetOf<ClassLoader>()
+    private val instantCard = InstantCardBackground(hooks)
 
     fun installHost(loader: ClassLoader) {
         val plugin = runCatching {
@@ -38,9 +39,11 @@ internal class LiveAlertCardBackground(private val hooks: CardBackgroundHooks) {
         }
         if (installed) {
             installedLoaders.add(loader)
-            InstantCardBackground.install(loader, hooks)
+            instantCard.install(loader)
         }
     }
+
+    fun close() = instantCard.close()
 
     @Synchronized
     fun pluginLoaders(): List<ClassLoader> = installedLoaders.toList()
