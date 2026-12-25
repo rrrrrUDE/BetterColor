@@ -22,7 +22,7 @@ internal fun legacyHeaderButtonFill(): Color = when {
 }
 
 @Composable
-internal fun headerGlassMaterial(): GlassMaterial = translucentGlassMaterial(overlay = false)
+internal fun headerGlassMaterial(): GlassMaterial = translucentGlassMaterial(overlay = true)
 
 @Composable
 internal fun overlayGlassMaterial(): GlassMaterial = translucentGlassMaterial(overlay = true)
