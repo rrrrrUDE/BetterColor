@@ -15,6 +15,7 @@ class BetterColorApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         logs.info("BetterColor ${BuildConfig.VERSION_NAME} started")
+        logs.debug("Application process started")
         framework.connect()
     }
 }

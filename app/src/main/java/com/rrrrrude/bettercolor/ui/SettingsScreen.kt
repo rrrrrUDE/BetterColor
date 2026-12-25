@@ -82,7 +82,6 @@ fun SettingsScreen(
     var exportInProgress by remember { mutableStateOf(false) }
     var pendingArchive by rememberSaveable { mutableStateOf<String?>(null) }
     var message by rememberSaveable { mutableStateOf<Int?>(null) }
-    var debugLog by remember { mutableStateOf<String?>(null) }
     var reloading by remember { mutableStateOf(false) }
     var reloadFeedback by remember { mutableStateOf<ReloadFeedback?>(null) }
     val saveLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri ->
@@ -141,47 +140,30 @@ fun SettingsScreen(
         item {
             SmallTitle(text = stringResource(R.string.developer), modifier = Modifier.padding(top = 12.dp))
             GlassCard(colors = CardDefaults.defaultColors()) {
-                SwitchPreference(
-                    title = stringResource(R.string.debug_mode),
-                    checked = settings.debugMode,
-                    onCheckedChange = settings::changeDebugMode,
+                val supported = (status?.api ?: 0) >= XposedService.API_102
+                val result = reloadFeedback
+                ArrowPreference(
+                    title = stringResource(R.string.reload),
+                    enabled = supported && !reloading,
+                    summary = when {
+                        !supported -> stringResource(R.string.reload_disconnected)
+                        reloading -> stringResource(R.string.reload_running)
+                        result?.message == R.string.reload_done ->
+                            stringResource(result.message, result.succeeded, result.failed)
+                        result != null -> stringResource(result.message)
+                        else -> null
+                    },
+                    onClick = {
+                        reloading = true
+                        scope.launch {
+                            try {
+                                reloadFeedback = app.framework.reload()
+                            } finally {
+                                reloading = false
+                            }
+                        }
+                    },
                 )
-                ExpandablePreferences(visible = settings.debugMode) {
-                    Column {
-                        ArrowPreference(
-                            title = stringResource(R.string.debug_output),
-                            onClick = {
-                                scope.launch {
-                                    debugLog = app.logs.recentDebug()
-                                }
-                            },
-                        )
-                        val supported = (status?.api ?: 0) >= XposedService.API_102
-                        val result = reloadFeedback
-                        ArrowPreference(
-                            title = stringResource(R.string.reload),
-                            enabled = supported && !reloading,
-                            summary = when {
-                                !supported -> stringResource(R.string.reload_disconnected)
-                                reloading -> stringResource(R.string.reload_running)
-                                result?.message == R.string.reload_done ->
-                                    stringResource(result.message, result.succeeded, result.failed)
-                                result != null -> stringResource(result.message)
-                                else -> null
-                            },
-                            onClick = {
-                                reloading = true
-                                scope.launch {
-                                    try {
-                                        reloadFeedback = app.framework.reload()
-                                    } finally {
-                                        reloading = false
-                                    }
-                                }
-                            },
-                        )
-                    }
-                }
                 ArrowPreference(
                     title = stringResource(R.string.export_logs),
                     enabled = !exportInProgress && pendingArchive == null,
@@ -247,20 +229,6 @@ fun SettingsScreen(
         onDismissRequest = { message = null },
     ) {
         GlassDialogButton(onClick = { message = null }) { Text(stringResource(android.R.string.ok)) }
-    }
-    GlassDialog(
-        backdrop = backdrop,
-        material = overlayGlassMaterial(),
-        stroke = glassSurfaceStroke(),
-        show = settings.debugMode && debugLog != null,
-        title = stringResource(R.string.debug_output),
-        onDismissRequest = { debugLog = null },
-    ) {
-        Text(
-            text = debugLog.orEmpty().ifBlank { stringResource(R.string.debug_empty) },
-            modifier = Modifier.fillMaxWidth().heightIn(max = 320.dp).verticalScroll(rememberScrollState()),
-            style = MiuixTheme.textStyles.body2,
-        )
     }
 }
 

@@ -21,6 +21,7 @@ class AppLogs(context: Context) {
     private val exportDir = File(context.cacheDir, "log-exports")
 
     fun info(message: String) = write("INFO", message)
+    fun debug(message: String) = write("DEBUG", message)
 
     fun write(level: String, message: String) {
         scope.launch {
@@ -55,15 +56,4 @@ class AppLogs(context: Context) {
     }
 
     fun cachedArchive(name: String): File = File(exportDir, name)
-
-    suspend fun recentDebug(): String = withContext(dispatcher) {
-        try {
-            listOf(previous, current).filter { it.isFile }
-                .flatMap { it.readLines() }.filter { it.substringAfter(' ').startsWith("DEBUG ") }
-                .takeLast(50).joinToString("\n")
-        } catch (error: java.io.IOException) {
-            Log.w("BetterColor", "Unable to read the app log", error)
-            ""
-        }
-    }
 }

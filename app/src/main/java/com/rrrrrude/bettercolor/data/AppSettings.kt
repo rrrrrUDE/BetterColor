@@ -9,7 +9,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.Color
 import androidx.core.content.edit
 import com.rrrrrude.bettercolor.R
-import java.util.concurrent.atomic.AtomicBoolean
 import top.yukonga.miuix.kmp.theme.ColorSchemeMode
 import top.yukonga.miuix.kmp.theme.ThemeColorSpec
 import top.yukonga.miuix.kmp.theme.ThemePaletteStyle
@@ -48,7 +47,6 @@ val MonetPaletteStyles = listOf(
 
 class AppSettings(context: Context, private val logs: AppLogs) {
     private val preferences = context.getSharedPreferences("appearance", Context.MODE_PRIVATE)
-    private val debugEnabled = AtomicBoolean(preferences.getBoolean("debug", false))
 
     internal val rootWarningSuppressed: Boolean
         get() = preferences.getBoolean("root_warning_suppressed", false)
@@ -78,9 +76,6 @@ class AppSettings(context: Context, private val logs: AppLogs) {
         private set
     var predictiveBack by mutableStateOf(preferences.getBoolean("predictive_back", true))
         private set
-    var debugMode by mutableStateOf(debugEnabled.get())
-        private set
-
     fun selectTheme(index: Int) {
         theme = index
         preferences.edit { putInt("theme", index) }
@@ -127,19 +122,12 @@ class AppSettings(context: Context, private val logs: AppLogs) {
         preferences.edit { putBoolean("predictive_back", enabled) }
     }
 
-    fun changeDebugMode(enabled: Boolean) {
-        debugMode = enabled
-        debugEnabled.set(enabled)
-        preferences.edit { putBoolean("debug", enabled) }
-        logs.info("Debug mode: $enabled")
-    }
-
     internal fun suppressRootWarning() {
         preferences.edit { putBoolean("root_warning_suppressed", true) }
     }
 
     fun debug(message: String) {
-        if (debugEnabled.get()) logs.write("DEBUG", message)
+        logs.debug(message)
     }
 
     companion object {
