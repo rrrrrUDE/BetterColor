@@ -4,7 +4,6 @@ import android.content.SharedPreferences
 import android.util.Log
 import com.rrrrrude.bettercolor.data.FeatureSetting
 import io.github.libxposed.api.XposedInterface.HookHandle
-import java.lang.reflect.Field
 import java.lang.reflect.Method
 
 internal class LiveAlertNotificationPersistence(
