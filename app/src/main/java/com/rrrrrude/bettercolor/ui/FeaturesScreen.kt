@@ -126,6 +126,7 @@ internal fun FeatureDetailScreen(
                 }
                 FeaturePage.LiveAlert -> GlassCard(colors = CardDefaults.defaultColors()) {
                     FeatureSwitch(FeatureSetting.LiveAlert, framework)
+                    FeatureSwitch(FeatureSetting.KeepLiveAlertWithNotification, framework)
                 }
                 FeaturePage.Notifications -> GlassCard(colors = CardDefaults.defaultColors()) {
                     FeatureSwitch(FeatureSetting.Notification, framework)
@@ -180,6 +181,8 @@ private fun FeatureSwitch(feature: FeatureSetting, framework: FrameworkConnectio
         features == null -> stringResource(R.string.feature_framework_required)
         feature == FeatureSetting.ForceDock -> stringResource(R.string.force_dock_summary)
         feature == FeatureSetting.CustomDockRecentTasks -> stringResource(R.string.custom_dock_recent_tasks_summary)
+        feature == FeatureSetting.KeepLiveAlertWithNotification ->
+            stringResource(R.string.keep_live_alert_with_notification_summary)
         else -> null
     }
     SwitchPreference(

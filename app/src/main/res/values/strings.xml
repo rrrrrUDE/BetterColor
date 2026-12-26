@@ -20,6 +20,8 @@
     <string name="translucent_notifications">将通知卡片的背景改为半透明</string>
     <string name="prevent_notification_swipe_dismiss">禁止右滑消除通知</string>
     <string name="translucent_live_alert_cards">将流体云的背景改为半透明</string>
+    <string name="keep_live_alert_with_notification">通知弹出时保留流体云和通知</string>
+    <string name="keep_live_alert_with_notification_summary">通知照常弹出，流体云继续显示，通知保留在通知列表</string>
     <string name="feature_animation_low">动画等级为 1 时不可用</string>
     <string name="feature_framework_required">等待连接 LSPosed</string>
     <string name="restart_target">重启%1$s</string>

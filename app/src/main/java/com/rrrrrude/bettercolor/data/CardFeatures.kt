@@ -15,6 +15,11 @@ internal enum class FeatureSetting(
         requiresCardAnimation = false,
     ),
     LiveAlert("translucent_live_alert_cards", R.string.translucent_live_alert_cards),
+    KeepLiveAlertWithNotification(
+        "keep_live_alert_with_notification",
+        R.string.keep_live_alert_with_notification,
+        requiresCardAnimation = false,
+    ),
     ForceDock("force_dock", R.string.force_dock, requiresCardAnimation = false),
     CustomDockRecentTasks(
         "custom_dock_recent_tasks",
