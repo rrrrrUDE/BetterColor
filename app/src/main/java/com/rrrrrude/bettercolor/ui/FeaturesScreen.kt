@@ -8,6 +8,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -95,16 +96,19 @@ internal fun FeatureDetailScreen(
                 backdrop = backdrop,
                 progressiveBlur = blur,
                 fill = legacyHeaderButtonFill(),
+                buttonSize = HeaderGlassButtonSize,
                 navigationIcon = {
                     GlassIconButton(
                         onClick = onBack,
                         inheritTopBarMaterial = false,
                         backdrop = backdrop,
                         material = headerGlassMaterial(),
+                        size = HeaderGlassButtonSize,
                     ) {
                         Icon(
                             imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
                             contentDescription = stringResource(R.string.back),
+                            modifier = Modifier.size(HeaderGlassIconSize),
                         )
                     }
                 },
