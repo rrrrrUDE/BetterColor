@@ -134,6 +134,7 @@ internal fun FeatureDetailScreen(
                 }
                 FeaturePage.Dock -> GlassCard(colors = CardDefaults.defaultColors()) {
                     FeatureSwitch(FeatureSetting.ForceDock, framework)
+                    FeatureSwitch(FeatureSetting.CustomDockRecentTasks, framework)
                     DockRecentTaskCount(framework)
                 }
                 FeaturePage.LiquidGlass -> Unit
