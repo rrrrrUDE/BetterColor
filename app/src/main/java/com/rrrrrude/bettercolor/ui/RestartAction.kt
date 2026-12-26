@@ -56,12 +56,10 @@ internal fun RestartAction(target: RestartTarget, @StringRes titleRes: Int, rest
         inheritTopBarMaterial = false,
         backdrop = backdrop,
         material = headerGlassMaterial(),
-        size = HeaderGlassButtonSize,
     ) {
         Icon(
             imageVector = MiuixIcons.Symbol.Refresh.toImageVector(),
             contentDescription = actionName,
-            modifier = Modifier.size(HeaderGlassIconSize),
         )
     }
     GlassDialog(

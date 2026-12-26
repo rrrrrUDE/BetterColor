@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -83,7 +82,7 @@ fun AboutScreen(dark: Boolean, blur: Boolean, onBack: () -> Unit) {
         }
     }
     val enableBlur = blur && isRuntimeShaderSupported()
-    val barBackdrop = if (enableBlur) rememberLayerBackdrop(backgroundColor = colors.surface) else null
+    val barBackdrop = rememberLayerBackdrop(backgroundColor = colors.surface)
     val buttonFill = legacyHeaderButtonFill()
     val scrolled by remember { derivedStateOf { scrollProgress == 1f } }
     Scaffold(
@@ -94,7 +93,6 @@ fun AboutScreen(dark: Boolean, blur: Boolean, onBack: () -> Unit) {
                 backdrop = barBackdrop,
                 progressiveBlur = enableBlur,
                 fill = buttonFill,
-                buttonSize = HeaderGlassButtonSize,
                 titleAlpha = { ((scrollProgress - 0.35f) / 0.65f).coerceIn(0f, 1f) },
                 backgroundAlpha = { scrollProgress },
                 scrollBehavior = scroll,
@@ -105,12 +103,11 @@ fun AboutScreen(dark: Boolean, blur: Boolean, onBack: () -> Unit) {
                         inheritTopBarMaterial = false,
                         backdrop = barBackdrop,
                         material = headerGlassMaterial(),
-                        size = HeaderGlassButtonSize,
                     ) {
                         Icon(
                             imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
                             contentDescription = stringResource(R.string.back),
-                            modifier = Modifier.size(HeaderGlassIconSize).graphicsLayer {
+                            modifier = Modifier.graphicsLayer {
                                 scaleX = if (direction == LayoutDirection.Rtl) -1f else 1f
                             },
                         )
@@ -124,9 +121,7 @@ fun AboutScreen(dark: Boolean, blur: Boolean, onBack: () -> Unit) {
         BgEffectBackground(
             dynamicBackground = enableBlur && !scrolled,
             isDarkTheme = dark,
-            modifier = Modifier.fillMaxSize().then(
-                if (barBackdrop == null) Modifier else Modifier.layerBackdrop(barBackdrop),
-            ),
+            modifier = Modifier.fillMaxSize().layerBackdrop(barBackdrop),
             bgModifier = if (backgroundBackdrop == null) Modifier else Modifier.layerBackdrop(backgroundBackdrop),
             isFullSize = true,
             effectBackground = enableBlur,

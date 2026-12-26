@@ -14,9 +14,6 @@ import top.yukonga.miuix.kmp.material.GlassMaterial
 import top.yukonga.miuix.kmp.material.GlassMaterials
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-internal val HeaderGlassButtonSize = 56.dp
-internal val HeaderGlassIconSize = 28.dp
-
 @Composable
 internal fun legacyHeaderButtonFill(): Color = when {
     MiuixTheme.isDynamicColor -> MiuixTheme.colorScheme.surfaceContainerHigh

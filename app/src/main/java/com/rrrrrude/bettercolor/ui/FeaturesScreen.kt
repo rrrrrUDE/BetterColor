@@ -8,7 +8,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxSize
@@ -87,7 +86,7 @@ internal fun FeatureDetailScreen(
     onBack: () -> Unit,
 ) {
     val scroll = MiuixScrollBehavior()
-    val backdrop = if (blur) rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface) else null
+    val backdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
     Scaffold(
         topBar = {
             GlassTopAppBar(
@@ -96,19 +95,16 @@ internal fun FeatureDetailScreen(
                 backdrop = backdrop,
                 progressiveBlur = blur,
                 fill = legacyHeaderButtonFill(),
-                buttonSize = HeaderGlassButtonSize,
                 navigationIcon = {
                     GlassIconButton(
                         onClick = onBack,
                         inheritTopBarMaterial = false,
                         backdrop = backdrop,
                         material = headerGlassMaterial(),
-                        size = HeaderGlassButtonSize,
                     ) {
                         Icon(
                             imageVector = MiuixIcons.Symbol.ChevronBackward.toImageVector(),
                             contentDescription = stringResource(R.string.back),
-                            modifier = Modifier.size(HeaderGlassIconSize),
                         )
                     }
                 },
@@ -118,7 +114,7 @@ internal fun FeatureDetailScreen(
             )
         },
     ) { padding ->
-        val capture = if (backdrop == null) Modifier else Modifier.layerBackdrop(backdrop)
+        val capture = Modifier.layerBackdrop(backdrop)
         FeatureList(padding, capture.nestedScroll(scroll.nestedScrollConnection)) {
             when (page) {
                 FeaturePage.SystemUi -> GlassCard(colors = CardDefaults.defaultColors()) {
