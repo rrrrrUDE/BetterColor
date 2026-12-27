@@ -59,6 +59,7 @@ internal enum class FeaturePage(
     LiveAlert(R.string.feature_live_alert),
     Notifications(R.string.feature_notifications),
     Dock(R.string.feature_dock),
+    AnimationCurves(R.string.launcher_curves),
 }
 
 @Composable
@@ -124,6 +125,7 @@ internal fun FeatureDetailScreen(
                 }
                 FeaturePage.Launcher -> GlassCard(colors = CardDefaults.defaultColors()) {
                     FeatureLink(FeaturePage.Dock, open)
+                    FeatureLink(FeaturePage.AnimationCurves, open)
                 }
                 FeaturePage.LiveAlert -> GlassCard(colors = CardDefaults.defaultColors()) {
                     FeatureSwitch(FeatureSetting.LiveAlert, framework)
@@ -140,6 +142,7 @@ internal fun FeatureDetailScreen(
                     DockRecentTaskCount(framework)
                 }
                 FeaturePage.LiquidGlass -> Unit
+                FeaturePage.AnimationCurves -> LauncherAnimationPreferences(framework, backdrop)
             }
         }
     }

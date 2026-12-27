@@ -27,6 +27,13 @@ data class FrameworkStatus(val name: String, val version: String, val api: Int)
 data class ReloadFeedback(val message: Int, val succeeded: Int = 0, val failed: Int = 0)
 
 class FrameworkConnection(private val logs: AppLogs, private val settings: AppSettings) {
+    private data class FeatureSnapshot(
+        val preferences: SharedPreferences,
+        val enabled: Set<FeatureSetting>,
+        val recentTaskCount: Int,
+        val animations: LauncherAnimationSettings,
+    )
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val connection = MutableStateFlow<FrameworkStatus?>(null)
     val status = connection.asStateFlow()
@@ -34,6 +41,8 @@ class FrameworkConnection(private val logs: AppLogs, private val settings: AppSe
     internal val features = featureState.asStateFlow()
     private val recentTaskCountState = MutableStateFlow(1)
     internal val recentTaskCount = recentTaskCountState.asStateFlow()
+    private val launcherAnimationState = MutableStateFlow(LauncherAnimationSettings())
+    internal val launcherAnimations = launcherAnimationState.asStateFlow()
     private val animationLevelState = MutableStateFlow<Int?>(null)
     internal val animationLevel = animationLevelState.asStateFlow()
     private var service: XposedService? = null
@@ -89,6 +98,37 @@ class FrameworkConnection(private val logs: AppLogs, private val settings: AppSe
     private fun SharedPreferences.readFeatures(): Set<FeatureSetting> =
         FeatureSetting.entries.filterTo(mutableSetOf()) { getBoolean(it.key, false) }
 
+    internal fun changeLauncherCurveMode(scene: LauncherAnimationScene, mode: LauncherCurveMode) {
+        updateLauncherAnimations { putString(scene.modeKey, mode.name) }
+    }
+
+    internal fun changeLauncherCurveValue(scene: LauncherAnimationScene, channel: LauncherAnimationChannel, stiffness: Boolean, value: Float) {
+        if (!LauncherAnimationSettings.validValue(value, stiffness)) return
+        updateLauncherAnimations { putFloat(scene.valueKey(channel, stiffness), value) }
+    }
+
+    internal fun changeLauncherDuration(value: Float) {
+        if (!value.isFinite() || value !in LauncherAnimationSettings.MIN_DURATION..LauncherAnimationSettings.MAX_DURATION) return
+        updateLauncherAnimations { putFloat(LauncherAnimationSettings.DURATION_KEY, value) }
+    }
+
+    private fun updateLauncherAnimations(edit: SharedPreferences.Editor.() -> Unit) {
+        scope.launch {
+            featureLock.withLock {
+                val preferences = featurePreferences ?: return@withLock
+                val result = withContext(Dispatchers.IO) {
+                    runCatching {
+                        check(preferences.edit().apply(edit).commit())
+                        LauncherAnimationSettings.read(preferences)
+                    }
+                }
+                if (featurePreferences !== preferences) return@withLock
+                result.onSuccess { launcherAnimationState.value = it }
+                    .onFailure { logs.info("Unable to change Launcher animation settings: ${it.javaClass.simpleName}") }
+            }
+        }
+    }
+
     fun connect() {
         XposedServiceHelper.registerListener(object : XposedServiceHelper.OnServiceListener {
             override fun onServiceBind(bound: XposedService) {
@@ -110,14 +150,20 @@ class FrameworkConnection(private val logs: AppLogs, private val settings: AppSe
                         val features = withContext(Dispatchers.IO) {
                             runCatching {
                                 val preferences = bound.getRemotePreferences(FeatureSetting.GROUP)
-                                Triple(preferences, preferences.readFeatures(), preferences.getInt(FeatureSetting.DOCK_RECENT_TASK_COUNT, 1).coerceAtLeast(1))
+                                FeatureSnapshot(
+                                    preferences,
+                                    preferences.readFeatures(),
+                                    preferences.getInt(FeatureSetting.DOCK_RECENT_TASK_COUNT, 1).coerceAtLeast(1),
+                                    LauncherAnimationSettings.read(preferences),
+                                )
                             }
                         }
                         if (service !== bound) return@launch
-                        features.onSuccess { (preferences, enabled, recentTaskCount) ->
+                        features.onSuccess { (preferences, enabled, recentTaskCount, animations) ->
                             featurePreferences = preferences
                             featureState.value = enabled
                             recentTaskCountState.value = recentTaskCount
+                            launcherAnimationState.value = animations
                         }.onFailure { logs.info("Feature preferences unavailable: ${it.javaClass.simpleName}") }
                     }
                 }
@@ -131,6 +177,7 @@ class FrameworkConnection(private val logs: AppLogs, private val settings: AppSe
                         featurePreferences = null
                         featureState.value = null
                         recentTaskCountState.value = 1
+                        launcherAnimationState.value = LauncherAnimationSettings()
                         logs.info("Framework disconnected")
                     }
                 }
