@@ -24,6 +24,7 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassCard
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import top.yukonga.miuix.kmp.utils.PressFeedbackType
 
 @Composable
 fun StatusCard(status: FrameworkStatus?, dark: Boolean, monet: Boolean) {
@@ -47,7 +48,10 @@ fun StatusCard(status: FrameworkStatus?, dark: Boolean, monet: Boolean) {
         active -> Color(0xFF36D167)
         else -> Color(0xFFF39A38)
     }
-    GlassCard(colors = CardDefaults.defaultColors(color = background)) {
+    GlassCard(
+        colors = CardDefaults.defaultColors(color = background),
+        pressFeedbackType = PressFeedbackType.Sink,
+    ) {
         Box(Modifier.fillMaxWidth()) {
             Icon(
                 painter = painterResource(if (active) R.drawable.ic_status_check else R.drawable.ic_status_warning),
