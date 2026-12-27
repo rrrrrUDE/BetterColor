@@ -26,13 +26,13 @@ internal class CardBackgroundHooks(private val module: BetterColorModule, system
     val preferences = module.getRemotePreferences(FeatureSetting.GROUP)
     @Volatile private var enabledFeatures: Set<FeatureSetting> = emptySet()
     private val enabledFeaturesLock = Any()
-    private val canChangeBackgrounds = runCatching {
-        val level = Class.forName(
+    val animationLevel = runCatching {
+        Class.forName(
             "com.oplusos.systemui.common.util.ScrimUtil", false, systemUiLoader,
         ).getDeclaredMethod("getAnimLevel").invoke(null) as Int
-        level != AnimationLevel.LOW
     }.onFailure { module.log(Log.WARN, "BetterColor", "Unable to read the SystemUI animation level", it) }
-        .getOrDefault(false)
+        .getOrNull()
+    private val canChangeBackgrounds = animationLevel != null && animationLevel != AnimationLevel.LOW
     private val backgrounds = WeakHashMap<View, Unit>()
     private val plainBackgrounds = WeakHashMap<Drawable, PlainBackground>()
     private val preferenceListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -72,7 +72,8 @@ internal class CardBackgroundHooks(private val module: BetterColorModule, system
         }
     }
 
-    fun isEnabled(feature: FeatureSetting): Boolean = canChangeBackgrounds && feature in enabledFeatures
+    fun isEnabled(feature: FeatureSetting): Boolean =
+        feature in enabledFeatures && (!feature.requiresCardAnimation || canChangeBackgrounds)
 
     private fun readEnabledFeatures(): Set<FeatureSetting> =
         FeatureSetting.entries.filterTo(mutableSetOf()) { preferences.getBoolean(it.key, false) }

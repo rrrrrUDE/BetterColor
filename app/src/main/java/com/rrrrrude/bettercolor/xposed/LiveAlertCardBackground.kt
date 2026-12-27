@@ -5,7 +5,10 @@ import android.graphics.Canvas
 import android.view.View
 import com.rrrrrude.bettercolor.data.FeatureSetting.LiveAlert
 
-internal class LiveAlertCardBackground(private val hooks: CardBackgroundHooks) {
+internal class LiveAlertCardBackground(
+    private val hooks: CardBackgroundHooks,
+    private val onPluginReady: (ClassLoader) -> Unit,
+) {
     private val installedLoaders = linkedSetOf<ClassLoader>()
     private val instantCard = InstantCardBackground(hooks)
 
@@ -28,6 +31,7 @@ internal class LiveAlertCardBackground(private val hooks: CardBackgroundHooks) {
     @Synchronized
     fun installPlugin(loader: ClassLoader) {
         if (loader in installedLoaders) return
+        onPluginReady(loader)
         val installed = hooks.intercept(
             loader,
             "com.oplus.systemui.plugins.seedling.card.ui.view.CardBackgroundView",

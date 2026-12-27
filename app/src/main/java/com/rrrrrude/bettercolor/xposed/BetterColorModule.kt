@@ -74,7 +74,8 @@ class BetterColorModule : XposedModule() {
         notificationMenuReveal = NotificationMenuReveal.install(this, loader, hooks)
         NotificationSwipeDismissal.install(this, loader, hooks)
         liveAlertNotificationPersistence = LiveAlertNotificationPersistence(this, hooks.preferences).also { it.install(loader) }
-        liveAlert = LiveAlertCardBackground(hooks).also { it.installHost(loader) }
+        val shadeAnimation = LiveAlertShadeAnimation(hooks)
+        liveAlert = LiveAlertCardBackground(hooks, shadeAnimation::installPlugin).also { it.installHost(loader) }
     }
 
     private fun installLauncher(loader: ClassLoader) {
