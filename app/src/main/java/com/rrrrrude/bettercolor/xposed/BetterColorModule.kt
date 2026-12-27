@@ -11,6 +11,7 @@ import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam
 class BetterColorModule : XposedModule() {
     private var systemUiLoader: ClassLoader? = null
     private var cardHooks: CardBackgroundHooks? = null
+    private var bannerBlur: BannerBlurBackground? = null
     private var notificationMenuReveal: NotificationMenuReveal? = null
     private var liveAlertNotificationPersistence: LiveAlertNotificationPersistence? = null
     private var liveAlert: LiveAlertCardBackground? = null
@@ -39,6 +40,8 @@ class BetterColorModule : XposedModule() {
             param.setSavedInstanceState((listOf(loader) + liveAlert?.pluginLoaders().orEmpty()).toTypedArray())
         }
         liveAlert?.close()
+        bannerBlur?.close()
+        bannerBlur = null
         liveAlertNotificationPersistence?.close()
         liveAlertNotificationPersistence = null
         notificationMenuReveal?.close()
@@ -71,6 +74,10 @@ class BetterColorModule : XposedModule() {
         systemUiLoader = loader
         cardHooks = hooks
         NotificationCardBackground.install(loader, hooks)
+        bannerBlur = BannerBlurBackground(hooks).also { banner ->
+            runCatching { banner.install(loader) }
+                .onFailure { log(Log.WARN, "BetterColor", "Unable to install banner material hook", it) }
+        }
         notificationMenuReveal = NotificationMenuReveal.install(this, loader, hooks)
         NotificationSwipeDismissal.install(this, loader, hooks)
         liveAlertNotificationPersistence = LiveAlertNotificationPersistence(this, hooks.preferences).also { it.install(loader) }
