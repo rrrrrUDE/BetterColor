@@ -91,6 +91,7 @@ internal fun FeatureDetailScreen(
         topBar = {
             GlassTopAppBar(
                 title = stringResource(page.title),
+                isContentScrolled = true,
                 scrollBehavior = scroll,
                 backdrop = backdrop,
                 progressiveBlur = blur,

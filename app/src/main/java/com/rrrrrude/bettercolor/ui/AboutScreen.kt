@@ -88,6 +88,7 @@ fun AboutScreen(dark: Boolean, blur: Boolean, onBack: () -> Unit) {
     Scaffold(
         topBar = {
             GlassTopAppBar(
+                isContentScrolled = true,
                 title = stringResource(R.string.about),
                 expandable = false,
                 backdrop = barBackdrop,
