@@ -34,7 +34,7 @@ import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.TextField
+import top.yukonga.miuix.kmp.glass.GlassTextField
 import top.yukonga.miuix.kmp.blur.layerBackdrop
 import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
 import top.yukonga.miuix.kmp.glass.GlassCard
@@ -212,7 +212,7 @@ private fun DockRecentTaskCount(framework: FrameworkConnection) {
         }
     }
     ExpandablePreferences(visible = features?.contains(FeatureSetting.CustomDockRecentTasks) == true) {
-        TextField(
+        GlassTextField(
             state = textState,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             label = stringResource(R.string.dock_recent_task_count),
