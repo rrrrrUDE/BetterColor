@@ -1,10 +1,10 @@
 package com.rrrrrude.bettercolor.xposed
 
 import android.content.SharedPreferences
+import android.os.Bundle
 import android.util.Log
 import com.rrrrrude.bettercolor.data.FeatureSetting
 import io.github.libxposed.api.XposedInterface.HookHandle
-import java.lang.reflect.Method
 
 internal class LiveAlertNotificationPersistence(
     private val module: BetterColorModule,
@@ -22,47 +22,47 @@ internal class LiveAlertNotificationPersistence(
     fun install(loader: ClassLoader) {
         runCatching {
             val entry = loader.loadClass("com.android.systemui.statusbar.notification.collection.NotificationEntry")
-            val interactor = loader.loadClass(
-                "com.oplus.systemui.statusbar.notification.livealert.data.interactor.OplusLiveAlertNotificationsInteractor",
+            val interactor = "com.oplus.systemui.statusbar.notification.livealert.data.interactor.OplusLiveAlertNotificationsInteractor"
+            val hunFilter = loader.loadClass("$interactor\$hunFilter\$1")
+                .getDeclaredMethod("shouldSuppress", entry)
+            val groupFilter = loader.loadClass("$interactor\$preGroupFilter\$1")
+                .getDeclaredMethod("shouldFilterOut", entry, Long::class.javaPrimitiveType)
+            val manager = "com.oplus.systemui.statusbar.seeding.SeedlingPluginManager"
+            val headsUpChanged = loader.loadClass(manager).getDeclaredMethod(
+                "onHeadsUpPinnedOrUnPinned", Boolean::class.javaPrimitiveType, entry,
             )
-            val isLiveAlertMethod = interactor.getMethod("isLiveAlert", entry)
-            val filterOwner = "this\$0"
-            val hunFilter = loader.loadClass(
-                "com.oplus.systemui.statusbar.notification.livealert.data.interactor.OplusLiveAlertNotificationsInteractor\$hunFilter\$1",
-            )
-            val manager = loader.loadClass("com.oplus.systemui.statusbar.seeding.SeedlingPluginManager")
-            val hunOwnerField = hunFilter.getDeclaredField(filterOwner).apply { isAccessible = true }
-            val managerInteractorField = manager.getDeclaredField("notificationLiveAlertInteractor").apply { isAccessible = true }
-            val shouldSuppress = hunFilter.getDeclaredMethod("shouldSuppress", entry)
-            val headsUpChanged = manager.getDeclaredMethod(
-                "onHeadsUpPinnedOrUnPinned",
-                Boolean::class.javaPrimitiveType,
-                entry,
-            )
-            require(shouldSuppress.returnType == Boolean::class.javaPrimitiveType)
+            val hostCall = loader.loadClass("$manager\$SeedlingHost").getDeclaredMethod("call", Bundle::class.java)
+            require(hunFilter.returnType == Boolean::class.javaPrimitiveType)
+            require(groupFilter.returnType == Boolean::class.javaPrimitiveType)
+            require(hostCall.returnType == Bundle::class.java)
 
             val installed = mutableListOf<HookHandle>()
             try {
-                installed += module.hook(shouldSuppress).setId("keep-live-alert:show-heads-up")
-                    .intercept { chain ->
-                        if (enabled && isLiveAlert(isLiveAlertMethod, hunOwnerField.get(chain.thisObject), chain.getArg(0))) {
-                            false
-                        } else {
-                            chain.proceed()
+                installed += module.hook(hunFilter).setId("keep-live-alert:show-heads-up").intercept { chain ->
+                    if (enabled) false else chain.proceed()
+                }
+                installed += module.hook(groupFilter).setId("keep-live-alert:show-in-shade").intercept { chain ->
+                    if (enabled) false else chain.proceed()
+                }
+                installed += module.hook(headsUpChanged).setId("keep-live-alert:preserve-card").intercept { chain ->
+                    if (enabled) null else chain.proceed()
+                }
+                installed += module.hook(hostCall).setId("keep-live-alert:preserve-notification").intercept { chain ->
+                    val request = chain.getArg(0) as? Bundle
+                    if (!enabled || request == null) {
+                        chain.proceed()
+                    } else {
+                        when (request.getString("method")) {
+                            "onShowSeedlingCard" -> Bundle()
+                            "setProcessUx" -> {
+                                // Keep notification inflation running while the card animates.
+                                val copy = Bundle(request).apply { putBoolean("suppressNotification", false) }
+                                chain.proceed(arrayOf(copy))
+                            }
+                            else -> chain.proceed()
                         }
                     }
-                installed += module.hook(headsUpChanged).setId("keep-live-alert:preserve-seedling")
-                    .intercept { chain ->
-                        val managerInstance = chain.thisObject
-                        val entryInstance = chain.getArg(1)
-                        if (enabled && chain.getArg(0) == true &&
-                            isLiveAlert(isLiveAlertMethod, managerInteractorField.get(managerInstance), entryInstance)
-                        ) {
-                            null
-                        } else {
-                            chain.proceed()
-                        }
-                    }
+                }
             } catch (error: Throwable) {
                 installed.forEach { it.unhook() }
                 throw error
@@ -72,8 +72,4 @@ internal class LiveAlertNotificationPersistence(
             module.log(Log.WARN, "BetterColor", "Unable to install persistent Live Alert notifications", it)
         }
     }
-
-    private fun isLiveAlert(isLiveAlert: Method, interactor: Any?, entry: Any?): Boolean = runCatching {
-        interactor != null && entry != null && isLiveAlert.invoke(interactor, entry) == true
-    }.getOrDefault(false)
 }
