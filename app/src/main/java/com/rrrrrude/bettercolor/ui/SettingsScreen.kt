@@ -136,6 +136,12 @@ fun SettingsScreen(
         item {
             SmallTitle(text = stringResource(R.string.developer), modifier = Modifier.padding(top = 12.dp))
             GlassCard(colors = CardDefaults.defaultColors()) {
+                SwitchPreference(
+                    title = stringResource(R.string.debug_mode),
+                    summary = stringResource(R.string.debug_mode_summary),
+                    checked = settings.debugMode,
+                    onCheckedChange = settings::changeDebugMode,
+                )
                 val supported = (status?.api ?: 0) >= XposedService.API_102
                 val result = reloadFeedback
                 ArrowPreference(

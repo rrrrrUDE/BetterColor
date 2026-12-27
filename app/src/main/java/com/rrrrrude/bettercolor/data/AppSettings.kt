@@ -76,6 +76,16 @@ class AppSettings(context: Context, private val logs: AppLogs) {
         private set
     var predictiveBack by mutableStateOf(preferences.getBoolean("predictive_back", true))
         private set
+    var debugMode by mutableStateOf(logs.debugEnabled)
+        private set
+
+    fun changeDebugMode(enabled: Boolean) {
+        debugMode = enabled
+        logs.debugEnabled = enabled
+        preferences.edit { putBoolean("debug_mode", enabled) }
+        logs.info("Debug logging: $enabled")
+    }
+
     fun selectTheme(index: Int) {
         theme = index
         preferences.edit { putInt("theme", index) }

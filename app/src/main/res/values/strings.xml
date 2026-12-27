@@ -77,6 +77,8 @@
     <string name="scale_percent">%1$d%%</string>
     <string name="predictive_back">预测性返回手势</string>
     <string name="developer">开发者</string>
+    <string name="debug_mode">调试模式</string>
+    <string name="debug_mode_summary">记录并导出调试日志，关闭时仅导出常规日志</string>
     <string name="reload">热重载</string>
     <string name="reload_disconnected">请在 LSPosed 启用模块后继续</string>
     <string name="reload_running">正在热重载…</string>
