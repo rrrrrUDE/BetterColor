@@ -47,6 +47,7 @@ import com.rrrrrude.bettercolor.BetterColorApplication
 import com.rrrrrude.bettercolor.BuildConfig
 import com.rrrrrude.bettercolor.R
 import com.rrrrrude.bettercolor.data.FrameworkStatus
+import com.rrrrrude.bettercolor.data.LauncherAnimationScene
 import com.rrrrrude.bettercolor.ui.liquid.FloatingBottomBar
 import com.rrrrrude.bettercolor.ui.liquid.FloatingBottomBarItem
 import com.rrrrrude.bettercolor.ui.liquid.MainPagerState
@@ -93,7 +94,7 @@ internal sealed interface ScreenRoute : NavKey {
     data object About : ScreenRoute
 
     @Serializable
-    data class Feature(val page: FeaturePage) : ScreenRoute
+    data class Feature(val page: FeaturePage, val animationScene: LauncherAnimationScene? = null) : ScreenRoute
 }
 
 @Composable
@@ -151,7 +152,11 @@ fun BetterColorScreen(app: BetterColorApplication, dark: Boolean, onExit: () -> 
                 app.appRestarter,
                 blur = app.settings.blur,
                 open = { page -> if (isCurrent) navigator.push(ScreenRoute.Feature(page)) },
+                openCurveScene = { scene ->
+                    if (isCurrent) navigator.push(ScreenRoute.Feature(FeaturePage.AnimationCurves, scene))
+                },
                 onBack = { if (isCurrent) navigator.pop() },
+                animationScene = route.animationScene,
             )
         }
     }

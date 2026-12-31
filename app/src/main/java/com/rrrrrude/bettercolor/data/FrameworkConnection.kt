@@ -98,8 +98,11 @@ class FrameworkConnection(private val logs: AppLogs, private val settings: AppSe
     private fun SharedPreferences.readFeatures(): Set<FeatureSetting> =
         FeatureSetting.entries.filterTo(mutableSetOf()) { getBoolean(it.key, false) }
 
-    internal fun changeLauncherCurveMode(scene: LauncherAnimationScene, mode: LauncherCurveMode) {
-        updateLauncherAnimations { putString(scene.modeKey, mode.name) }
+    internal fun changeLauncherCurveMode(mode: LauncherCurveMode) {
+        updateLauncherAnimations {
+            putString(LauncherAnimationSettings.MODE_KEY, mode.name)
+            LauncherAnimationScene.entries.forEach { remove("${LauncherAnimationSettings.PREFIX}${it.name}_mode") }
+        }
     }
 
     internal fun changeLauncherCurveValue(scene: LauncherAnimationScene, channel: LauncherAnimationChannel, stiffness: Boolean, value: Float) {

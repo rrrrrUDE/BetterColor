@@ -43,7 +43,7 @@ internal class LauncherAnimationCurves(
                 val scene = LauncherAnimationScene.entries.firstOrNull { it.type == sceneName }
                     ?: return@intercept result
                 val config = settings
-                val mode = config.mode(scene)
+                val mode = config.mode
                 val duration = if (scene == LauncherAnimationScene.GestureInterrupt) 1f else config.durationScale
                 if (failed || mode == LauncherCurveMode.System && duration == 1f) return@intercept result
                 val instance = chain.thisObject

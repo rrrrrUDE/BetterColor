@@ -99,6 +99,7 @@
     <string name="github">GitHub</string>
     <string name="back">返回</string>
     <string name="launcher_curves">动画曲线</string>
+    <string name="curve_template">曲线模板</string>
     <string name="curve_system">系统默认</string>
     <string name="curve_hyperos">HyperOS</string>
     <string name="curve_custom">自定义</string>

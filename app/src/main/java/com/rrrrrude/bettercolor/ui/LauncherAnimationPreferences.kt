@@ -37,14 +37,33 @@ import top.yukonga.miuix.kmp.glass.GlassDialogButton
 import top.yukonga.miuix.kmp.glass.GlassDialogButtonRole
 import top.yukonga.miuix.kmp.glass.GlassDropdownPreference
 import top.yukonga.miuix.kmp.glass.GlassTextField
+import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
+import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SliderPreference
+import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 @Composable
-internal fun LauncherAnimationPreferences(framework: FrameworkConnection, backdrop: Backdrop?) {
+internal fun LauncherAnimationPreferences(
+    framework: FrameworkConnection,
+    backdrop: Backdrop?,
+    openScene: (LauncherAnimationScene) -> Unit,
+) {
     val settings by framework.launcherAnimations.collectAsState()
     val features by framework.features.collectAsState()
     val enabled = features != null
     GlassCard(colors = CardDefaults.defaultColors()) {
+        GlassDropdownPreference(
+            title = stringResource(R.string.curve_template),
+            summary = if (settings.mode == LauncherCurveMode.HyperOS) stringResource(R.string.curve_hyperos_summary) else null,
+            items = LauncherCurveMode.entries.map { stringResource(it.title) },
+            selectedIndex = settings.mode.ordinal,
+            onSelectedIndexChange = { framework.changeLauncherCurveMode(LauncherCurveMode.entries[it]) },
+            backdrop = backdrop,
+            enabled = enabled,
+            visuals = glassPopupVisuals(),
+        )
+    }
+    GlassCard(modifier = Modifier.padding(top = 12.dp), colors = CardDefaults.defaultColors()) {
         EditableSliderPreference(
             title = stringResource(R.string.curve_duration),
             summary = stringResource(R.string.curve_duration_summary),
@@ -58,52 +77,56 @@ internal fun LauncherAnimationPreferences(framework: FrameworkConnection, backdr
             onChange = framework::changeLauncherDuration,
         )
     }
-    SmallTitle(stringResource(R.string.curve_scene_list))
-    LauncherAnimationScene.entries.forEach { scene ->
-        val mode = settings.mode(scene)
-        GlassCard(
-            modifier = Modifier.padding(bottom = 12.dp),
-            colors = CardDefaults.defaultColors(),
-        ) {
-            GlassDropdownPreference(
-                items = LauncherCurveMode.entries.map { stringResource(it.title) },
-                selectedIndex = mode.ordinal,
-                onSelectedIndexChange = { index ->
-                    framework.changeLauncherCurveMode(scene, LauncherCurveMode.entries[index])
-                },
-                title = stringResource(scene.title),
-                backdrop = backdrop,
-                enabled = enabled,
-                visuals = glassPopupVisuals(),
-            )
-            ExpandablePreferences(visible = mode == LauncherCurveMode.Custom) {
-                LauncherAnimationChannel.entries.forEach { channel ->
-                    val channelName = stringResource(channel.title)
-                    SmallTitle(channelName)
-                    for (stiffness in listOf(false, true)) {
-                        val name = stringResource(if (stiffness) R.string.curve_stiffness else R.string.curve_damping)
-                        EditableSliderPreference(
-                            title = name,
-                            editorTitle = "$channelName · $name",
-                            summary = stringResource(R.string.curve_inherit_summary),
-                            value = settings.value(scene, channel, stiffness),
-                            defaultValue = -1f,
-                            range = if (stiffness) 1f..10000f else 0.01f..4f,
-                            suffix = "f",
-                            enabled = enabled,
-                            backdrop = backdrop,
-                            isValid = { LauncherAnimationSettings.validValue(it, stiffness) },
-                            onChange = { framework.changeLauncherCurveValue(scene, channel, stiffness, it) },
-                        )
-                    }
-                }
+    ExpandablePreferences(visible = settings.mode == LauncherCurveMode.Custom) {
+        SmallTitle(stringResource(R.string.curve_scene_list))
+        GlassCard(colors = CardDefaults.defaultColors()) {
+            LauncherAnimationScene.entries.forEach { scene ->
+                ArrowPreference(
+                    title = stringResource(scene.title),
+                    modifier = Modifier.navTransitionSource(
+                        route = ScreenRoute.Feature(FeaturePage.AnimationCurves, scene),
+                        containerColor = MiuixTheme.colorScheme.surfaceContainer,
+                        sourceKey = scene.name,
+                    ),
+                    enabled = enabled && settings.mode == LauncherCurveMode.Custom,
+                    onClick = { openScene(scene) },
+                )
             }
         }
     }
-    Text(
-        text = stringResource(R.string.curve_hyperos_summary),
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-    )
+}
+
+@Composable
+internal fun LauncherAnimationScenePreferences(
+    scene: LauncherAnimationScene,
+    framework: FrameworkConnection,
+    backdrop: Backdrop?,
+) {
+    val settings by framework.launcherAnimations.collectAsState()
+    val features by framework.features.collectAsState()
+    if (settings.mode != LauncherCurveMode.Custom) return
+    LauncherAnimationChannel.entries.forEach { channel ->
+        val channelName = stringResource(channel.title)
+        SmallTitle(channelName)
+        GlassCard(colors = CardDefaults.defaultColors()) {
+            for (stiffness in listOf(false, true)) {
+                val name = stringResource(if (stiffness) R.string.curve_stiffness else R.string.curve_damping)
+                EditableSliderPreference(
+                    title = name,
+                    editorTitle = "$channelName · $name",
+                    summary = stringResource(R.string.curve_inherit_summary),
+                    value = settings.value(scene, channel, stiffness),
+                    defaultValue = -1f,
+                    range = if (stiffness) 1f..10000f else 0.01f..4f,
+                    suffix = "f",
+                    enabled = features != null,
+                    backdrop = backdrop,
+                    isValid = { LauncherAnimationSettings.validValue(it, stiffness) },
+                    onChange = { framework.changeLauncherCurveValue(scene, channel, stiffness, it) },
+                )
+            }
+        }
+    }
 }
 
 @Composable
