@@ -9,11 +9,17 @@ internal object HyperOsLauncherCurves {
 
     // HyperOS 4.0.29 SpringParamsProvider default branch, with speed and duration ratios of 1.
     fun spring(scene: LauncherAnimationScene, channel: LauncherAnimationChannel): Spring = when (scene) {
-        LauncherAnimationScene.GestureInterrupt -> Spring(0.86f, 0.15f)
+        // The requested reverse presets retain the closing spring and let the OEM choose endpoints and velocity.
+        LauncherAnimationScene.GestureInterrupt,
         LauncherAnimationScene.Open,
         LauncherAnimationScene.Reopen,
-        LauncherAnimationScene.RemoteReopen -> Spring(if (channel == LauncherAnimationChannel.Alpha) 1f else 1.1f, 0.3f)
-
+        LauncherAnimationScene.RemoteReopen,
+        LauncherAnimationScene.DockOpen,
+        LauncherAnimationScene.DockHome,
+        LauncherAnimationScene.FolderOpen,
+        LauncherAnimationScene.FolderHome,
+        LauncherAnimationScene.DrawerOpen,
+        LauncherAnimationScene.DrawerHome,
         // shortcut: use the default endpoint until HyperOS CLOSE_TO_HOME rect coordinates are verified.
         LauncherAnimationScene.GestureHome -> when (channel) {
             LauncherAnimationChannel.CenterX,
@@ -25,6 +31,8 @@ internal object HyperOsLauncherCurves {
         }
 
         // shortcut: reuse analogous HyperOS types for these scenes until their original routing is verified.
+        LauncherAnimationScene.WidgetOpen,
+        LauncherAnimationScene.WidgetHome,
         LauncherAnimationScene.Back -> when (channel) {
             LauncherAnimationChannel.CenterX -> Spring(0.8f, 0.6f)
             LauncherAnimationChannel.CenterY -> Spring(0.9f, 0.5f)
