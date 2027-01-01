@@ -16,7 +16,6 @@ internal class LauncherAnimationCurves(
     private data class ChannelFields(val stiffness: Field, val damping: Field)
     @Volatile private var settings = LauncherAnimationSettings.read(preferences)
     @Volatile private var failed = false
-    private val sources = LauncherAnimationSources(module)
     private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
         if (key == null || key.startsWith(LauncherAnimationSettings.PREFIX)) {
             runCatching { LauncherAnimationSettings.read(preferences) }
@@ -32,8 +31,6 @@ internal class LauncherAnimationCurves(
             val update = type.getDeclaredMethod("updateSpringParam").apply { isAccessible = true }
             val rateStiffness = type.getDeclaredMethod("getRateStiffness", Float::class.javaPrimitiveType)
                 .apply { isAccessible = true }
-            val getType = type.getDeclaredMethod("getMAnimType")
-            val isRunning = type.getDeclaredMethod("isRunning")
             val fields = LauncherAnimationChannel.entries.associateWith { channel ->
                 ChannelFields(
                     type.getDeclaredField("${channel.fieldPrefix}Stiffness").apply { isAccessible = true },
@@ -43,7 +40,7 @@ internal class LauncherAnimationCurves(
             module.hook(setParameters).setId("launcher-animation-curves").intercept { chain ->
                 val result = chain.proceed()
                 val sceneName = (chain.getArg(0) as? Enum<*>)?.name
-                val scene = sceneName?.let { LauncherAnimationScene.resolve(it, sources.source(chain.thisObject)) }
+                val scene = LauncherAnimationScene.entries.firstOrNull { it.type == sceneName }
                     ?: return@intercept result
                 val config = settings
                 val mode = config.mode
@@ -89,19 +86,11 @@ internal class LauncherAnimationCurves(
                 }
                 result
             }
-            sources.install(loader, type) { instance ->
-                if (isRunning.invoke(instance) != true) {
-                    setParameters.invoke(instance, getType.invoke(instance))
-                }
-            }
             preferences.registerOnSharedPreferenceChangeListener(listener)
         }.onFailure {
             module.log(Log.WARN, "BetterColor", "Unable to install Launcher animation curves", it)
         }
     }
 
-    fun close() {
-        preferences.unregisterOnSharedPreferenceChangeListener(listener)
-        sources.clear()
-    }
+    fun close() = preferences.unregisterOnSharedPreferenceChangeListener(listener)
 }

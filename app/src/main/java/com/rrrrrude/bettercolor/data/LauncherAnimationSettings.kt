@@ -13,7 +13,6 @@ internal enum class LauncherCurveMode(@param:StringRes val title: Int) {
 internal enum class LauncherAnimationScene(
     @param:StringRes val title: Int,
     val type: String,
-    val source: LauncherAnimationSource? = null,
 ) {
     GestureInterrupt(R.string.curve_gesture_interrupt, "GESTURE_TO_DRAG"),
     Open(R.string.curve_open, "OPEN_FROM_HOME"),
@@ -23,27 +22,11 @@ internal enum class LauncherAnimationScene(
     Back(R.string.curve_back, "SWIPE_TO_BACK"),
     RemoteHome(R.string.curve_remote_home, "REMOTE_CLOSE_TO_HOME"),
     AssistantHome(R.string.curve_assistant_home, "SWIPE_TO_HOME_ASSISTANT"),
-    AssistantRemote(R.string.curve_assistant_remote, "REMOTE_CLOSE_TO_HOME_ASSISTANT"),
-    WidgetOpen(R.string.curve_widget_open, "OPEN_FROM_HOME", LauncherAnimationSource.Widget),
-    WidgetHome(R.string.curve_widget_home, "SWIPE_TO_HOME", LauncherAnimationSource.Widget),
-    DockOpen(R.string.curve_dock_open, "OPEN_FROM_HOME", LauncherAnimationSource.Dock),
-    DockHome(R.string.curve_dock_home, "SWIPE_TO_HOME", LauncherAnimationSource.Dock),
-    FolderOpen(R.string.curve_folder_open, "OPEN_FROM_HOME", LauncherAnimationSource.Folder),
-    FolderHome(R.string.curve_folder_home, "SWIPE_TO_HOME", LauncherAnimationSource.Folder),
-    DrawerOpen(R.string.curve_drawer_open, "OPEN_FROM_HOME", LauncherAnimationSource.Drawer),
-    DrawerHome(R.string.curve_drawer_home, "SWIPE_TO_HOME", LauncherAnimationSource.Drawer);
+    AssistantRemote(R.string.curve_assistant_remote, "REMOTE_CLOSE_TO_HOME_ASSISTANT");
 
     fun valueKey(channel: LauncherAnimationChannel, stiffness: Boolean): String =
         "${LauncherAnimationSettings.PREFIX}${name}_${channel.name}_${if (stiffness) "stiffness" else "damping"}"
-
-    companion object {
-        fun resolve(type: String, source: LauncherAnimationSource?): LauncherAnimationScene? =
-            entries.firstOrNull { it.type == type && it.source == source }
-                ?: entries.firstOrNull { it.type == type && it.source == null }
-    }
 }
-
-internal enum class LauncherAnimationSource { Widget, Dock, Folder, Drawer }
 
 internal enum class LauncherAnimationChannel(@param:StringRes val title: Int, val fieldPrefix: String) {
     CenterX(R.string.curve_center_x, "mCenterX"),

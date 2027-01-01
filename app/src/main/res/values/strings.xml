@@ -112,14 +112,6 @@
     <string name="curve_remote_home">按键/代码返回</string>
     <string name="curve_assistant_home">负一屏手势返回</string>
     <string name="curve_assistant_remote">负一屏远程返回</string>
-    <string name="curve_widget_open">从小组件打开</string>
-    <string name="curve_widget_home">手势返回小组件</string>
-    <string name="curve_dock_open">从 Dock 打开</string>
-    <string name="curve_dock_home">手势返回 Dock</string>
-    <string name="curve_folder_open">从文件夹内打开</string>
-    <string name="curve_folder_home">手势返回文件夹内图标</string>
-    <string name="curve_drawer_open">从抽屉打开</string>
-    <string name="curve_drawer_home">手势返回抽屉内图标</string>
     <string name="curve_center_x">中心 X 轴</string>
     <string name="curve_center_y">中心 Y 轴</string>
     <string name="curve_width">宽度缩放</string>

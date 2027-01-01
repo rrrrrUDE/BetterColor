@@ -14,12 +14,6 @@ internal object HyperOsLauncherCurves {
         LauncherAnimationScene.Open,
         LauncherAnimationScene.Reopen,
         LauncherAnimationScene.RemoteReopen,
-        LauncherAnimationScene.DockOpen,
-        LauncherAnimationScene.DockHome,
-        LauncherAnimationScene.FolderOpen,
-        LauncherAnimationScene.FolderHome,
-        LauncherAnimationScene.DrawerOpen,
-        LauncherAnimationScene.DrawerHome,
         // shortcut: use the default endpoint until HyperOS CLOSE_TO_HOME rect coordinates are verified.
         LauncherAnimationScene.GestureHome -> when (channel) {
             LauncherAnimationChannel.CenterX,
@@ -31,8 +25,6 @@ internal object HyperOsLauncherCurves {
         }
 
         // shortcut: reuse analogous HyperOS types for these scenes until their original routing is verified.
-        LauncherAnimationScene.WidgetOpen,
-        LauncherAnimationScene.WidgetHome,
         LauncherAnimationScene.Back -> when (channel) {
             LauncherAnimationChannel.CenterX -> Spring(0.8f, 0.6f)
             LauncherAnimationChannel.CenterY -> Spring(0.9f, 0.5f)
