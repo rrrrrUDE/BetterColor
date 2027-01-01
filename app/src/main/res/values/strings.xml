@@ -126,5 +126,5 @@
     <string name="curve_invalid_value">请输入范围内的有效数值</string>
     <string name="curve_reset">恢复默认（%1$s）</string>
     <string name="curve_scene_list">场景列表</string>
-    <string name="curve_hyperos_summary">HyperOS 预设采用澎湃 OS4 桌面的基础弹簧参数，部分场景按相近行为复用</string>
+    <string name="curve_hyperos_summary">采用澎湃 OS4 基础曲线并优化窗口与图标的连续交接，部分场景按相近行为复用</string>
 </resources>

@@ -86,6 +86,7 @@ internal class LauncherAnimationCurves(
                 }
                 result
             }
+            LauncherWindowHandoff(module) { !failed && settings.mode == LauncherCurveMode.HyperOS }.install(loader)
             preferences.registerOnSharedPreferenceChangeListener(listener)
         }.onFailure {
             module.log(Log.WARN, "BetterColor", "Unable to install Launcher animation curves", it)
