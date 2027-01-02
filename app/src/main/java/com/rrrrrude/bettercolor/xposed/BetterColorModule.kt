@@ -18,6 +18,7 @@ class BetterColorModule : XposedModule() {
     private var liveAlert: LiveAlertCardBackground? = null
     private var dockRecentTasks: DockRecentTasks? = null
     private var launcherDuration: LauncherAnimationDuration? = null
+    private var nonDataSimIcon: NonDataSimIcon? = null
     private var forceDockOnStartup = false
 
     override fun onModuleLoaded(param: ModuleLoadedParam) {
@@ -48,6 +49,8 @@ class BetterColorModule : XposedModule() {
         bannerBlur?.close()
         bannerBlur = null
         liveAlertNotificationPersistence = null
+        nonDataSimIcon?.close()
+        nonDataSimIcon = null
         notificationMenuReveal?.close()
         cardHooks?.close()
         return true
@@ -87,6 +90,11 @@ class BetterColorModule : XposedModule() {
         val persistence = LiveAlertNotificationPersistence(hooks).also { it.install(loader) }
         liveAlertNotificationPersistence = persistence
         VolumeRealtimeBlur.install(this, loader, hooks)
+        WifiActivityIndicator.install(loader, hooks)
+        WifiStandardIndicator.install(loader, hooks)
+        MobileDataIndicator.install(loader, hooks)
+        DisconnectedBluetoothIcon.install(this, loader, hooks)
+        nonDataSimIcon = NonDataSimIcon(this, hooks).also { it.install(loader) }
         liveAlert = LiveAlertCardBackground(hooks, persistence::installPlugin).also { it.installHost(loader) }
     }
 

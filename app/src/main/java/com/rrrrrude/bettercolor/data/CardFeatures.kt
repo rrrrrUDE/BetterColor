@@ -21,6 +21,11 @@ internal enum class FeatureSetting(
         requiresCardAnimation = false,
     ),
     FullSystemUiEffects("full_systemui_effects", R.string.full_systemui_effects, requiresCardAnimation = false),
+    HideWifiActivity("hide_wifi_activity", R.string.hide_wifi_activity, requiresCardAnimation = false),
+    ForceWifiStandard("force_wifi_standard", R.string.force_wifi_standard, requiresCardAnimation = false),
+    HideMobileActivityAndType("hide_mobile_activity_and_type", R.string.hide_mobile_activity_and_type, requiresCardAnimation = false),
+    HideNonDataSim("hide_non_data_sim", R.string.hide_non_data_sim, requiresCardAnimation = false),
+    HideDisconnectedBluetooth("hide_disconnected_bluetooth", R.string.hide_disconnected_bluetooth, requiresCardAnimation = false),
     KeepLiveAlertWithNotification(
         "keep_live_alert_with_notification",
         R.string.keep_live_alert_with_notification,

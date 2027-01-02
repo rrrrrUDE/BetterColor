@@ -29,6 +29,13 @@
     <string name="full_systemui_effects">系统界面完整特效</string>
     <string name="full_systemui_effects_summary">需要 Root，将系统界面动画与模糊等级设为 1，重启系统界面生效</string>
     <string name="full_systemui_effects_failed">设置失败，请检查 Root 授权</string>
+    <string name="status_bar_icons">状态栏图标</string>
+    <string name="status_bar_icons_summary">重启系统界面生效</string>
+    <string name="hide_wifi_activity">移除 Wi-Fi 数据箭头</string>
+    <string name="force_wifi_standard">强制显示 Wi-Fi 信号标准</string>
+    <string name="hide_mobile_activity_and_type">移除移动数据箭头与类型</string>
+    <string name="hide_non_data_sim">隐藏非上网卡图标</string>
+    <string name="hide_disconnected_bluetooth">蓝牙未连接时隐藏图标</string>
     <string name="keep_live_alert_with_notification">通知弹出时保留流体云和通知</string>
     <string name="keep_live_alert_with_notification_summary">通知弹出时保留流体云，展开流体云时保留通知横幅与通知列表</string>
     <string name="feature_animation_low">低档动画与模糊等级下不可用</string>

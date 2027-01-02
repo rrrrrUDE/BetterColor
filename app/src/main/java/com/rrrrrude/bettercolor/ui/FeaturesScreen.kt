@@ -68,6 +68,7 @@ internal enum class FeaturePage(
     Notifications(R.string.feature_notifications),
     Dock(R.string.feature_dock),
     AnimationCurves(R.string.launcher_curves),
+    StatusBarIcons(R.string.status_bar_icons),
 }
 
 @Composable
@@ -131,6 +132,7 @@ internal fun FeatureDetailScreen(
                     FullSystemUiEffectsPreference(framework, restarter)
                     FeatureLink(FeaturePage.LiveAlert, open)
                     FeatureLink(FeaturePage.Notifications, open)
+                    FeatureLink(FeaturePage.StatusBarIcons, open)
                     FeatureSwitch(FeatureSetting.VolumeRealtimeBlur, framework)
                 }
                 FeaturePage.Launcher -> GlassCard(colors = CardDefaults.defaultColors()) {
@@ -144,6 +146,13 @@ internal fun FeatureDetailScreen(
                 FeaturePage.Notifications -> GlassCard(colors = CardDefaults.defaultColors()) {
                     FeatureSwitch(FeatureSetting.Notification, framework)
                     FeatureSwitch(FeatureSetting.PreventNotificationSwipeDismiss, framework)
+                }
+                FeaturePage.StatusBarIcons -> GlassCard(colors = CardDefaults.defaultColors()) {
+                    FeatureSwitch(FeatureSetting.HideWifiActivity, framework)
+                    FeatureSwitch(FeatureSetting.ForceWifiStandard, framework)
+                    FeatureSwitch(FeatureSetting.HideMobileActivityAndType, framework)
+                    FeatureSwitch(FeatureSetting.HideNonDataSim, framework)
+                    FeatureSwitch(FeatureSetting.HideDisconnectedBluetooth, framework)
                 }
                 FeaturePage.Dock -> DockPreferences(framework)
                 FeaturePage.LiquidGlass -> Unit
@@ -194,6 +203,10 @@ private fun FeatureSwitch(feature: FeatureSetting, framework: FrameworkConnectio
         feature == FeatureSetting.KeepLiveAlertWithNotification ->
             stringResource(R.string.keep_live_alert_with_notification_summary)
         feature == FeatureSetting.VolumeRealtimeBlur -> stringResource(R.string.volume_realtime_blur_summary)
+        feature in setOf(
+            FeatureSetting.HideWifiActivity, FeatureSetting.ForceWifiStandard, FeatureSetting.HideMobileActivityAndType,
+            FeatureSetting.HideNonDataSim, FeatureSetting.HideDisconnectedBluetooth,
+        ) -> stringResource(R.string.status_bar_icons_summary)
         else -> null
     }
     SwitchPreference(
