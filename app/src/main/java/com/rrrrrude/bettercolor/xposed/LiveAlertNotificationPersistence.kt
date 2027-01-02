@@ -5,7 +5,6 @@ import com.rrrrrude.bettercolor.data.FeatureSetting
 
 internal class LiveAlertNotificationPersistence(
     private val hooks: CardBackgroundHooks,
-    private val layout: LiveAlertNotificationLayout,
 ) {
     private val installedPlugins = mutableSetOf<ClassLoader>()
     private val enabled get() = hooks.isEnabled(FeatureSetting.KeepLiveAlertWithNotification)
@@ -27,7 +26,6 @@ internal class LiveAlertNotificationPersistence(
 
     @Synchronized
     fun installPlugin(loader: ClassLoader) {
-        layout.installPlugin(loader)
         if (loader in installedPlugins) return
         val installed = hooks.intercept(
             loader, "com.oplus.systemui.plugins.seedling.plugin.SeedlingPluginService", "onStateChange", Bundle::class.java,

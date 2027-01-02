@@ -8,9 +8,10 @@ import com.rrrrrude.bettercolor.data.FeatureSetting.LiveAlert
 internal class LiveAlertCardBackground(
     private val hooks: CardBackgroundHooks,
     private val onPluginReady: (ClassLoader) -> Unit,
+    private val onCardDrawn: (View) -> Unit,
 ) {
     private val installedLoaders = linkedSetOf<ClassLoader>()
-    private val instantCard = InstantCardBackground(hooks)
+    private val instantCard = InstantCardBackground(hooks, onCardDrawn)
 
     fun installHost(loader: ClassLoader) {
         val plugin = runCatching {
@@ -38,7 +39,9 @@ internal class LiveAlertCardBackground(
             "draw",
             Canvas::class.java,
         ) { chain ->
-            hooks.trackPlainBackground(chain.thisObject as View, LiveAlert)
+            val view = chain.thisObject as View
+            onCardDrawn(view)
+            hooks.trackPlainBackground(view, LiveAlert)
             chain.proceed()
         }
         if (installed) {

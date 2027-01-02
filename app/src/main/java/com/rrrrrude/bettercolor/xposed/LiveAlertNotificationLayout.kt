@@ -2,7 +2,6 @@ package com.rrrrrude.bettercolor.xposed
 
 import android.content.SharedPreferences
 import android.graphics.Rect
-import android.graphics.Point
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -20,21 +19,27 @@ import kotlin.math.max
 
 internal class LiveAlertNotificationLayout(private val module: BetterColorModule, private val hooks: CardBackgroundHooks) {
     private data class CardArea(val displayId: Int, val bounds: Rect)
+    private data class CardWatch(
+        val draw: ViewTreeObserver.OnPreDrawListener,
+        val attach: View.OnAttachStateChangeListener,
+        var areas: List<CardArea> = emptyList(),
+    )
     private data class BannerMotion(
         val banner: WeakReference<View>, val helper: Any, val targetY: Field,
         val originalY: Float, val spring: NotificationAvoidanceSpring,
         val listener: ViewTreeObserver.OnPreDrawListener,
     )
     private val main = Handler(Looper.getMainLooper())
-    private val cards = WeakHashMap<View, Pair<ViewTreeObserver.OnPreDrawListener, List<CardArea>>>()
+    private val cards = WeakHashMap<View, CardWatch>()
     private val rows = WeakHashMap<View, NotificationAvoidanceSpring>()
     private val hosts = WeakHashMap<ViewGroup, Unit>()
     private val banners = WeakHashMap<View, BannerMotion>()
-    private val installedPlugins = mutableSetOf<ClassLoader>()
     private var requestUpdate: Method? = null
     private var scheduled = false
     @Volatile private var closed = false
     private var lastFrame = 0L
+    private var reportedCard = false
+    private var reportedAvoidance = false
     private val applying = ThreadLocal<Boolean>()
     private val enabled get() = !closed && hooks.isEnabled(FeatureSetting.KeepLiveAlertWithNotification)
     private val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -51,10 +56,11 @@ internal class LiveAlertNotificationLayout(private val module: BetterColorModule
             val state = loader.loadClass("com.android.systemui.statusbar.notification.stack.ViewState")
             val getY = state.getDeclaredMethod("getYTranslation")
             val setY = state.getDeclaredMethod("setYTranslation", Float::class.javaPrimitiveType)
-            val expanded = stack.getDeclaredField("mIsExpanded").apply { isAccessible = true }
+            val getPanel = stack.getDeclaredMethod("getNotificationPanelController")
+            val isCollapsed = getPanel.returnType.getMethod("isFullyCollapsed")
             requestUpdate = stack.getDeclaredMethod("requestChildrenUpdate\$1").apply { isAccessible = true }
             for (name in listOf("applyCurrentState\$2", "startAnimationToState\$1")) {
-                hooks.intercept(stack.getDeclaredMethod(name)) { chain ->
+                check(hooks.intercept(stack.getDeclaredMethod(name)) { chain ->
                     if (closed || applying.get() == true) return@intercept chain.proceed()
                     val host = chain.thisObject as ViewGroup
                     hosts[host] = Unit
@@ -67,7 +73,8 @@ internal class LiveAlertNotificationLayout(private val module: BetterColorModule
                             val viewState = getState.invoke(child) ?: continue
                             val original = getY.invoke(viewState) as Float
                             val location = IntArray(2).also(host::getLocationOnScreen)
-                            val target = if (enabled && !expanded.getBoolean(host)) {
+                            val panel = getPanel.invoke(host)
+                            val target = if (enabled && panel != null && isCollapsed.invoke(panel) == true) {
                                 requiredOffset(child, location[1] + original)
                             } else 0f
                             val motion = rows.getOrPut(child) {
@@ -92,7 +99,7 @@ internal class LiveAlertNotificationLayout(private val module: BetterColorModule
                         }
                         applying.remove()
                     }
-                }
+                }) { "Unable to hook notification state dispatcher $name" }
             }
             // Both state paths can be inlined into the OEM pre-draw dispatcher.
             module.deoptimize(stack.getDeclaredMethod("startAnimationToState\$1"))
@@ -102,59 +109,56 @@ internal class LiveAlertNotificationLayout(private val module: BetterColorModule
             }.onFailure { module.log(Log.WARN, "BetterColor", "Unable to refresh optimized notification dispatcher", it) }
             installBanner(loader)
             hooks.preferences.registerOnSharedPreferenceChangeListener(listener)
+            module.log(Log.INFO, "BetterColor", "Installed notification card avoidance hooks")
         }.onFailure { module.log(Log.WARN, "BetterColor", "Unable to install Live Alert notification positioning", it) }
     }
 
-    @Synchronized
-    fun installPlugin(loader: ClassLoader) {
-        if (!installedPlugins.add(loader)) return
-        runCatching {
-            val root = loader.loadClass("q4.d")
-            val getCard = root.getDeclaredMethod("getCardContainer")
-            val getInstant = root.getDeclaredMethod("getInstantView")
-            hooks.intercept(root.getDeclaredMethod("onAttachedToWindow")) { chain ->
-                val result = chain.proceed()
-                val view = chain.thisObject as View
-                val weak = WeakReference(view)
-                val update = ViewTreeObserver.OnPreDrawListener {
-                    weak.get()?.let { sampleCards(it, getCard, getInstant) }
-                    true
-                }
-                cards.put(view, update to emptyList())?.let { view.viewTreeObserver.removeOnPreDrawListener(it.first) }
-                view.viewTreeObserver.addOnPreDrawListener(update)
-                result
-            }
-            hooks.intercept(root.getDeclaredMethod("onDetachedFromWindow")) { chain ->
-                val view = chain.thisObject as View
-                cards.remove(view)?.let { view.viewTreeObserver.removeOnPreDrawListener(it.first) }
-                schedule()
-                chain.proceed()
-            }
-        }.onFailure {
-            installedPlugins.remove(loader)
-            module.log(Log.WARN, "BetterColor", "Unable to observe Live Alert card bounds", it)
+    fun observeCard(view: View) {
+        if (closed) return
+        if (cards.containsKey(view)) {
+            sampleCard(view)
+            return
         }
+        val weak = WeakReference(view)
+        val update = ViewTreeObserver.OnPreDrawListener {
+            weak.get()?.let(::sampleCard)
+            true
+        }
+        val attach = object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(view: View) = Unit
+            override fun onViewDetachedFromWindow(view: View) {
+                cards.remove(view)?.let {
+                    if (view.viewTreeObserver.isAlive) view.viewTreeObserver.removeOnPreDrawListener(it.draw)
+                }
+                view.removeOnAttachStateChangeListener(this)
+                schedule()
+            }
+        }
+        cards[view] = CardWatch(update, attach)
+        view.viewTreeObserver.addOnPreDrawListener(update)
+        view.addOnAttachStateChangeListener(attach)
+        sampleCard(view)
     }
 
-    private fun sampleCards(root: View, getCard: Method, getInstant: Method) {
-        runCatching {
-            val areas = if (root.isShown && root.alpha > 0.01f) {
-                listOfNotNull(getCard.invoke(root) as? View, getInstant.invoke(root) as? View).mapNotNull { view ->
-                    val rect = Rect()
-                    val offset = Point()
-                    if (view.isShown && view.alpha > 0.01f && view.getGlobalVisibleRect(rect, offset) && !rect.isEmpty) {
-                        val location = IntArray(2).also(view::getLocationOnScreen)
-                        rect.offset(location[0] - offset.x, location[1] - offset.y)
-                        CardArea(root.display.displayId, rect)
-                    } else null
-                }
-            } else emptyList()
-            val previous = cards[root] ?: return
-            if (previous.second != areas) {
-                cards[root] = previous.first to areas
-                schedule()
+    private fun sampleCard(view: View) {
+        val display = view.display ?: return
+        val rect = Rect()
+        val areas = if (view.isShown && view.alpha > 0.01f && view.getGlobalVisibleRect(rect)) {
+            val location = IntArray(2).also(view::getLocationOnScreen)
+            // Global-visible coordinates belong to a window; notifications and cards use separate windows.
+            val inWindow = IntArray(2).also(view::getLocationInWindow)
+            rect.offset(location[0] - inWindow[0], location[1] - inWindow[1])
+            listOf(CardArea(display.displayId, rect))
+        } else emptyList()
+        val previous = cards[view] ?: return
+        if (previous.areas != areas) {
+            previous.areas = areas
+            if (areas.isNotEmpty() && !reportedCard) {
+                reportedCard = true
+                module.log(Log.INFO, "BetterColor", "Observed visible Live Alert card bounds")
             }
-        }.onFailure { module.log(Log.WARN, "BetterColor", "Unable to measure Live Alert card", it) }
+            schedule()
+        }
     }
 
     private fun installBanner(loader: ClassLoader) {
@@ -214,10 +218,15 @@ internal class LiveAlertNotificationLayout(private val module: BetterColorModule
         if (!nativeTop.isFinite() || view.display == null) return 0f
         val location = IntArray(2).also(view::getLocationOnScreen)
         val gap = view.resources.displayMetrics.density * 8f
-        val bottom = cards.values.asSequence().flatMap { it.second.asSequence() }.filter {
+        val bottom = cards.values.asSequence().flatMap { it.areas.asSequence() }.filter {
             it.displayId == view.display.displayId && it.bounds.left < location[0] + view.width && it.bounds.right > location[0]
         }.maxOfOrNull { it.bounds.bottom } ?: return 0f
-        return (bottom + gap - nativeTop).coerceAtLeast(0f)
+        val offset = (bottom + gap - nativeTop).coerceAtLeast(0f)
+        if (offset > 0f && !reportedAvoidance) {
+            reportedAvoidance = true
+            module.log(Log.INFO, "BetterColor", "Applied Live Alert notification avoidance")
+        }
+        return offset
     }
 
     private fun schedule() {
@@ -251,7 +260,10 @@ internal class LiveAlertNotificationLayout(private val module: BetterColorModule
         hooks.preferences.unregisterOnSharedPreferenceChangeListener(listener)
         fun restore() {
             Choreographer.getInstance().removeFrameCallback(frame)
-            cards.forEach { (view, watch) -> if (view.viewTreeObserver.isAlive) view.viewTreeObserver.removeOnPreDrawListener(watch.first) }
+            cards.forEach { (view, watch) ->
+                if (view.viewTreeObserver.isAlive) view.viewTreeObserver.removeOnPreDrawListener(watch.draw)
+                view.removeOnAttachStateChangeListener(watch.attach)
+            }
             cards.clear()
             banners.forEach { (view, motion) ->
                 if (view.viewTreeObserver.isAlive) view.viewTreeObserver.removeOnPreDrawListener(motion.listener)

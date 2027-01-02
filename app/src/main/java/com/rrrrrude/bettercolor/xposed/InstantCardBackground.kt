@@ -10,7 +10,10 @@ import com.rrrrrude.bettercolor.data.FeatureSetting.LiveAlert
 import java.lang.reflect.Method
 import java.util.WeakHashMap
 
-internal class InstantCardBackground(private val hooks: CardBackgroundHooks) {
+internal class InstantCardBackground(
+    private val hooks: CardBackgroundHooks,
+    private val onCardDrawn: (View) -> Unit,
+) {
     private val main = Handler(Looper.getMainLooper())
     private val originalAlphas = WeakHashMap<Drawable, Int>()
     private val alphaSetters = mutableSetOf<Method>()
@@ -42,6 +45,7 @@ internal class InstantCardBackground(private val hooks: CardBackgroundHooks) {
             val result = chain.proceed()
             val view = chain.getArg(1) as? View
             if (view != null && container.isInstance(view.parent)) view.background?.let(::bind)
+            if (view != null) onCardDrawn(view)
             result
         }
     }

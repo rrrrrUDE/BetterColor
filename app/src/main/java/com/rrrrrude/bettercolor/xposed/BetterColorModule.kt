@@ -93,7 +93,7 @@ class BetterColorModule : XposedModule() {
         NotificationSwipeDismissal.install(this, loader, hooks)
         val layout = LiveAlertNotificationLayout(this, hooks).also { it.install(loader) }
         liveAlertNotificationLayout = layout
-        val persistence = LiveAlertNotificationPersistence(hooks, layout).also { it.install(loader) }
+        val persistence = LiveAlertNotificationPersistence(hooks).also { it.install(loader) }
         liveAlertNotificationPersistence = persistence
         VolumeRealtimeBlur.install(this, loader, hooks)
         WifiActivityIndicator.install(loader, hooks)
@@ -101,7 +101,7 @@ class BetterColorModule : XposedModule() {
         MobileDataIndicator.install(loader, hooks)
         DisconnectedBluetoothIcon.install(this, loader, hooks)
         nonDataSimIcon = NonDataSimIcon(this, hooks).also { it.install(loader) }
-        liveAlert = LiveAlertCardBackground(hooks, persistence::installPlugin).also { it.installHost(loader) }
+        liveAlert = LiveAlertCardBackground(hooks, persistence::installPlugin, layout::observeCard).also { it.installHost(loader) }
     }
 
     private fun installLauncher(loader: ClassLoader) {
