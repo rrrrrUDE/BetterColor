@@ -27,7 +27,6 @@ import com.rrrrrude.bettercolor.data.AnimationLevel
 import com.rrrrrude.bettercolor.data.AppRestarter
 import com.rrrrrude.bettercolor.data.FeatureSetting
 import com.rrrrrude.bettercolor.data.FrameworkConnection
-import com.rrrrrude.bettercolor.data.LauncherAnimationScene
 import com.rrrrrude.bettercolor.data.RestartTarget
 import kotlinx.serialization.Serializable
 import top.yukonga.miuix.kmp.basic.Icon
@@ -85,16 +84,14 @@ internal fun FeatureDetailScreen(
     restarter: AppRestarter,
     blur: Boolean,
     open: (FeaturePage) -> Unit,
-    openCurveScene: (LauncherAnimationScene) -> Unit,
     onBack: () -> Unit,
-    animationScene: LauncherAnimationScene? = null,
 ) {
     val scroll = MiuixScrollBehavior()
     val backdrop = rememberLayerBackdrop(backgroundColor = MiuixTheme.colorScheme.surface)
     Scaffold(
         topBar = {
             GlassTopAppBar(
-                title = stringResource(animationScene?.title ?: page.title),
+                title = stringResource(page.title),
                 isContentScrolled = true,
                 scrollBehavior = scroll,
                 backdrop = backdrop,
@@ -145,11 +142,7 @@ internal fun FeatureDetailScreen(
                     DockRecentTaskCount(framework)
                 }
                 FeaturePage.LiquidGlass -> Unit
-                FeaturePage.AnimationCurves -> if (animationScene == null) {
-                    LauncherAnimationPreferences(framework, backdrop, openCurveScene)
-                } else {
-                    LauncherAnimationScenePreferences(animationScene, framework, backdrop)
-                }
+                FeaturePage.AnimationCurves -> LauncherAnimationPreferences(framework, backdrop)
             }
         }
     }

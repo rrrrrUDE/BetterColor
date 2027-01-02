@@ -16,7 +16,7 @@ class BetterColorModule : XposedModule() {
     private var liveAlertNotificationPersistence: LiveAlertNotificationPersistence? = null
     private var liveAlert: LiveAlertCardBackground? = null
     private var dockRecentTasks: DockRecentTasks? = null
-    private var launcherCurves: LauncherAnimationCurves? = null
+    private var launcherDuration: LauncherAnimationDuration? = null
     private var forceDockOnStartup = false
 
     override fun onModuleLoaded(param: ModuleLoadedParam) {
@@ -36,8 +36,8 @@ class BetterColorModule : XposedModule() {
             param.setSavedInstanceState(true)
         }
         dockRecentTasks?.close()
-        launcherCurves?.close()
-        launcherCurves = null
+        launcherDuration?.close()
+        launcherDuration = null
         dockRecentTasks = null
         systemUiLoader?.let { loader ->
             param.setSavedInstanceState((listOf(loader) + liveAlert?.pluginLoaders().orEmpty()).toTypedArray())
@@ -94,7 +94,7 @@ class BetterColorModule : XposedModule() {
             .getOrNull() ?: return
         forceDockOnStartup = preferences.getBoolean(FeatureSetting.ForceDock.key, false)
         dockRecentTasks = DockRecentTasks(this, preferences).also { it.install(loader) }
-        launcherCurves = LauncherAnimationCurves(this, preferences).also { it.install(loader) }
+        launcherDuration = LauncherAnimationDuration(this, preferences).also { it.install(loader) }
         if (forceDockOnStartup) ForceDock.install(this, loader)
     }
 
