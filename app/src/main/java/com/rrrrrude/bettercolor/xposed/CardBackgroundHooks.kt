@@ -32,7 +32,7 @@ internal class CardBackgroundHooks(private val module: BetterColorModule, system
         ).getDeclaredMethod("getAnimLevel").invoke(null) as Int
     }.onFailure { module.log(Log.WARN, "BetterColor", "Unable to read the SystemUI animation level", it) }
         .getOrNull()
-    private val canChangeBackgrounds = animationLevel != null && animationLevel != AnimationLevel.LOW
+    private val canChangeBackgrounds = animationLevel != null && animationLevel < AnimationLevel.LOW
     private val backgrounds = WeakHashMap<View, Unit>()
     private val plainBackgrounds = WeakHashMap<Drawable, PlainBackground>()
     private val preferenceListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->

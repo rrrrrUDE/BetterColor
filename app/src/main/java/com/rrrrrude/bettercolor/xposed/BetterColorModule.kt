@@ -21,6 +21,7 @@ class BetterColorModule : XposedModule() {
     private var forceDockOnStartup = false
 
     override fun onModuleLoaded(param: ModuleLoadedParam) {
+        if (param.processName == SYSTEM_UI) FullSystemUiEffects.install(this)
         log(Log.INFO, "BetterColor", "Module loaded in ${param.processName}")
     }
 

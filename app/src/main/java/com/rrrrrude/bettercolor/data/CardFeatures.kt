@@ -20,6 +20,7 @@ internal enum class FeatureSetting(
         R.string.volume_realtime_blur,
         requiresCardAnimation = false,
     ),
+    FullSystemUiEffects("full_systemui_effects", R.string.full_systemui_effects, requiresCardAnimation = false),
     KeepLiveAlertWithNotification(
         "keep_live_alert_with_notification",
         R.string.keep_live_alert_with_notification,
@@ -41,7 +42,7 @@ internal enum class FeatureSetting(
 internal object AnimationLevel {
     private const val PROPERTY = "persist.sys.oplus.anim_level"
     private const val OVERRIDE = "debug.systemui.gaussblur_level"
-    const val LOW = 1
+    const val LOW = 3
 
     fun readFromApp(): Int {
         fun read(key: String): Int? = runCatching {

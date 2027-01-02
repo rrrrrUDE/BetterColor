@@ -55,7 +55,8 @@ class FrameworkConnection(private val logs: AppLogs, private val settings: AppSe
 
     internal fun refreshAnimationLevel() {
         scope.launch {
-            animationLevelState.value = withContext(Dispatchers.IO) { AnimationLevel.readFromApp() }
+            val level = withContext(Dispatchers.IO) { AnimationLevel.readFromApp() }
+            animationLevelState.value = if (featureState.value?.contains(FeatureSetting.FullSystemUiEffects) == true) 1 else level
         }
     }
 
@@ -64,7 +65,7 @@ class FrameworkConnection(private val logs: AppLogs, private val settings: AppSe
             featureLock.withLock {
                 val preferences = featurePreferences ?: return@withLock
                 val level = animationLevelState.value
-                if (feature.requiresCardAnimation && (level == null || level == AnimationLevel.LOW)) {
+                if (feature.requiresCardAnimation && (level == null || level >= AnimationLevel.LOW)) {
                     return@withLock
                 }
                 val result = withContext(Dispatchers.IO) {
@@ -74,7 +75,10 @@ class FrameworkConnection(private val logs: AppLogs, private val settings: AppSe
                     }
                 }
                 if (featurePreferences !== preferences) return@withLock
-                result.onSuccess { featureState.value = it }
+                result.onSuccess {
+                    featureState.value = it
+                    if (feature == FeatureSetting.FullSystemUiEffects) refreshAnimationLevel()
+                }
                     .onFailure { logs.info("Unable to change ${feature.key}: ${it.javaClass.simpleName}") }
             }
         }
@@ -175,6 +179,7 @@ class FrameworkConnection(private val logs: AppLogs, private val settings: AppSe
                             recentTaskCountState.value = recentTaskCount
                             launcherAnimationState.value = animations
                             dockStyleState.value = dockStyle
+                            refreshAnimationLevel()
                         }.onFailure { logs.info("Feature preferences unavailable: ${it.javaClass.simpleName}") }
                     }
                 }

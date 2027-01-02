@@ -16,6 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -30,6 +34,7 @@ import com.rrrrrude.bettercolor.data.FrameworkConnection
 import com.rrrrrude.bettercolor.data.DockStyle
 import com.rrrrrude.bettercolor.data.RestartTarget
 import kotlinx.serialization.Serializable
+import kotlinx.coroutines.launch
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
@@ -123,6 +128,7 @@ internal fun FeatureDetailScreen(
         FeatureList(padding, capture.nestedScroll(scroll.nestedScrollConnection)) {
             when (page) {
                 FeaturePage.SystemUi -> GlassCard(colors = CardDefaults.defaultColors()) {
+                    FullSystemUiEffectsPreference(framework, restarter)
                     FeatureLink(FeaturePage.LiveAlert, open)
                     FeatureLink(FeaturePage.Notifications, open)
                     FeatureSwitch(FeatureSetting.VolumeRealtimeBlur, framework)
@@ -180,7 +186,7 @@ private fun FeatureLink(page: FeaturePage, open: (FeaturePage) -> Unit) {
 private fun FeatureSwitch(feature: FeatureSetting, framework: FrameworkConnection) {
     val features by framework.features.collectAsState()
     val level by framework.animationLevel.collectAsState()
-    val lowAnimation = feature.requiresCardAnimation && level == AnimationLevel.LOW
+    val lowAnimation = feature.requiresCardAnimation && (level ?: -1) >= AnimationLevel.LOW
     val summary = when {
         lowAnimation -> stringResource(R.string.feature_animation_low)
         features == null -> stringResource(R.string.feature_framework_required)
@@ -196,6 +202,32 @@ private fun FeatureSwitch(feature: FeatureSetting, framework: FrameworkConnectio
         enabled = features != null && !lowAnimation && (!feature.requiresCardAnimation || level != null),
         checked = !lowAnimation && features?.contains(feature) == true,
         onCheckedChange = { framework.changeFeature(feature, it) },
+    )
+}
+
+@Composable
+private fun FullSystemUiEffectsPreference(framework: FrameworkConnection, restarter: AppRestarter) {
+    val features by framework.features.collectAsState()
+    val scope = rememberCoroutineScope()
+    var applying by remember { mutableStateOf(false) }
+    SwitchPreference(
+        title = stringResource(R.string.full_systemui_effects),
+        summary = stringResource(R.string.full_systemui_effects_summary),
+        checked = features?.contains(FeatureSetting.FullSystemUiEffects) == true,
+        enabled = features != null && !applying,
+        onCheckedChange = { enabled ->
+            applying = true
+            scope.launch {
+                try {
+                    if (restarter.setFullSystemUiEffects(enabled)) {
+                        framework.changeFeature(FeatureSetting.FullSystemUiEffects, enabled)
+                        framework.refreshAnimationLevel()
+                    }
+                } finally {
+                    applying = false
+                }
+            }
+        },
     )
 }
 

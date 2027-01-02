@@ -26,9 +26,12 @@
     <string name="translucent_live_alert_cards">将流体云的背景改为半透明</string>
     <string name="volume_realtime_blur">音量条实时模糊</string>
     <string name="volume_realtime_blur_summary">音量面板使用实时背景模糊，重启系统界面生效</string>
+    <string name="full_systemui_effects">系统界面完整特效</string>
+    <string name="full_systemui_effects_summary">需要 Root，将系统界面动画与模糊等级设为 1，重启系统界面生效</string>
+    <string name="full_systemui_effects_failed">设置失败，请检查 Root 授权</string>
     <string name="keep_live_alert_with_notification">通知弹出时保留流体云和通知</string>
     <string name="keep_live_alert_with_notification_summary">通知弹出时保留流体云，展开流体云时保留通知横幅与通知列表</string>
-    <string name="feature_animation_low">动画等级为 1 时不可用</string>
+    <string name="feature_animation_low">低档动画与模糊等级下不可用</string>
     <string name="feature_framework_required">等待连接 LSPosed</string>
     <string name="restart_target">重启%1$s</string>
     <string name="restart_confirmation_title">重启以下应用？</string>

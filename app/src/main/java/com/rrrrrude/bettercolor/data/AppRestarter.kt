@@ -40,6 +40,16 @@ internal class AppRestarter(private val context: Context, private val logs: AppL
     suspend fun hasRootAccess(): Boolean =
         runRootCommand("Root check", REQUIRE_ROOT) == RootCommandResult.Success
 
+    suspend fun setFullSystemUiEffects(enabled: Boolean): Boolean {
+        val success = runCatching {
+            SystemUiEffects.apply(context, enabled) { command ->
+                runRootCommand("System UI effects", "$REQUIRE_ROOT\n$command") == RootCommandResult.Success
+            }
+        }.onFailure { logs.info("Unable to change System UI effects: ${it.javaClass.simpleName}") }.getOrDefault(false)
+        if (!success) Toast.makeText(context, R.string.full_systemui_effects_failed, Toast.LENGTH_SHORT).show()
+        return success
+    }
+
     fun restart(target: RestartTarget, @StringRes targetName: Int) {
         if (!restartInProgress.compareAndSet(false, true)) return
         scope.launch {
