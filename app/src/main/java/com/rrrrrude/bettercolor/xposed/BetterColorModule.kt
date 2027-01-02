@@ -2,6 +2,7 @@ package com.rrrrrude.bettercolor.xposed
 
 import android.util.Log
 import com.rrrrrude.bettercolor.data.FeatureSetting
+import com.rrrrrude.bettercolor.data.DockStyle
 import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedModuleInterface.HotReloadedParam
 import io.github.libxposed.api.XposedModuleInterface.HotReloadingParam
@@ -95,7 +96,10 @@ class BetterColorModule : XposedModule() {
         forceDockOnStartup = preferences.getBoolean(FeatureSetting.ForceDock.key, false)
         dockRecentTasks = DockRecentTasks(this, preferences).also { it.install(loader) }
         launcherDuration = LauncherAnimationDuration(this, preferences).also { it.install(loader) }
-        if (forceDockOnStartup) ForceDock.install(this, loader)
+        if (forceDockOnStartup) {
+            if (DockStyle.read(preferences) == DockStyle.Tablet) ForceDock.install(this, loader)
+            else DockBlur.install(this, loader, backgroundOnly = true)
+        }
     }
 
     private fun currentApplicationLoader(): ClassLoader? = runCatching {

@@ -32,6 +32,7 @@ class FrameworkConnection(private val logs: AppLogs, private val settings: AppSe
         val enabled: Set<FeatureSetting>,
         val recentTaskCount: Int,
         val animations: LauncherAnimationSettings,
+        val dockStyle: DockStyle,
     )
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -41,6 +42,8 @@ class FrameworkConnection(private val logs: AppLogs, private val settings: AppSe
     internal val features = featureState.asStateFlow()
     private val recentTaskCountState = MutableStateFlow(1)
     internal val recentTaskCount = recentTaskCountState.asStateFlow()
+    private val dockStyleState = MutableStateFlow(DockStyle.Tablet)
+    internal val dockStyle = dockStyleState.asStateFlow()
     private val launcherAnimationState = MutableStateFlow(LauncherAnimationSettings())
     internal val launcherAnimations = launcherAnimationState.asStateFlow()
     private val animationLevelState = MutableStateFlow<Int?>(null)
@@ -73,6 +76,21 @@ class FrameworkConnection(private val logs: AppLogs, private val settings: AppSe
                 if (featurePreferences !== preferences) return@withLock
                 result.onSuccess { featureState.value = it }
                     .onFailure { logs.info("Unable to change ${feature.key}: ${it.javaClass.simpleName}") }
+            }
+        }
+    }
+
+    internal fun changeDockStyle(style: DockStyle) {
+        scope.launch {
+            featureLock.withLock {
+                val preferences = featurePreferences ?: return@withLock
+                val result = withContext(Dispatchers.IO) {
+                    runCatching { check(preferences.edit().putString(DockStyle.KEY, style.name).commit()) }
+                }
+                if (featurePreferences === preferences) {
+                    result.onSuccess { dockStyleState.value = style }
+                        .onFailure { logs.info("Unable to change Dock style: ${it.javaClass.simpleName}") }
+                }
             }
         }
     }
@@ -146,15 +164,17 @@ class FrameworkConnection(private val logs: AppLogs, private val settings: AppSe
                                     preferences.readFeatures(),
                                     preferences.getInt(FeatureSetting.DOCK_RECENT_TASK_COUNT, 1).coerceAtLeast(1),
                                     LauncherAnimationSettings.read(preferences),
+                                    DockStyle.read(preferences),
                                 )
                             }
                         }
                         if (service !== bound) return@launch
-                        features.onSuccess { (preferences, enabled, recentTaskCount, animations) ->
+                        features.onSuccess { (preferences, enabled, recentTaskCount, animations, dockStyle) ->
                             featurePreferences = preferences
                             featureState.value = enabled
                             recentTaskCountState.value = recentTaskCount
                             launcherAnimationState.value = animations
+                            dockStyleState.value = dockStyle
                         }.onFailure { logs.info("Feature preferences unavailable: ${it.javaClass.simpleName}") }
                     }
                 }

@@ -4,10 +4,11 @@ import android.content.Context
 import android.os.Looper
 import android.util.Log
 import android.view.View
+import android.view.ViewGroup
 import io.github.libxposed.api.XposedInterface.HookHandle
 
 internal object DockBlur {
-    fun install(module: BetterColorModule, loader: ClassLoader) {
+    fun install(module: BetterColorModule, loader: ClassLoader, backgroundOnly: Boolean = false) {
         val installed = mutableListOf<HookHandle>()
         runCatching {
             val screenUtils = loader.loadClass("com.android.common.util.ScreenUtils")
@@ -16,7 +17,8 @@ internal object DockBlur {
             val activityTracker = launcher.getField("ACTIVITY_TRACKER")
             val createdActivity = activityTracker.type.getMethod("getCreatedActivity")
             val getHotseat = launcher.getMethod("getHotseat")
-            val updateBackground = getHotseat.returnType.getMethod("setDockerBackground")
+            val hotseat = loader.loadClass("com.android.launcher3.OplusHotseat")
+            val updateBackground = hotseat.getDeclaredMethod("setDockerBackground")
             val materialSettings = loader.loadClass(
                 "com.android.launcher3.uioverrides.states.blurdrawable.OplusBlurProperties\$Companion",
             )
@@ -37,6 +39,20 @@ internal object DockBlur {
                     chain.proceed()
                 } finally {
                     updatingDock.remove()
+                }
+            }
+            if (backgroundOnly) {
+                val children = hotseat.getMethod("getShortcutsAndWidgets")
+                val measure = hotseat.getDeclaredMethod("onMeasure", Int::class.javaPrimitiveType, Int::class.javaPrimitiveType)
+                installed += module.hook(measure).setId("force-dock:phone-background").intercept { chain ->
+                    val result = chain.proceed()
+                    runCatching {
+                        val icons = children.invoke(chain.thisObject) as ViewGroup
+                        if ((icons.childCount > 0) != (icons.background != null)) {
+                            updateBackground.invoke(chain.thisObject)
+                        }
+                    }.onFailure { module.log(Log.WARN, "BetterColor", "Unable to update phone Dock background", it) }
+                    result
                 }
             }
             installed += module.hook(setBlurEnable).setId("force-dock:blur-settings").intercept { chain ->

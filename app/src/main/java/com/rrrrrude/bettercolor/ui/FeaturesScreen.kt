@@ -27,6 +27,7 @@ import com.rrrrrude.bettercolor.data.AnimationLevel
 import com.rrrrrude.bettercolor.data.AppRestarter
 import com.rrrrrude.bettercolor.data.FeatureSetting
 import com.rrrrrude.bettercolor.data.FrameworkConnection
+import com.rrrrrude.bettercolor.data.DockStyle
 import com.rrrrrude.bettercolor.data.RestartTarget
 import kotlinx.serialization.Serializable
 import top.yukonga.miuix.kmp.basic.Icon
@@ -46,6 +47,8 @@ import top.yukonga.miuix.kmp.nav.transition.navTransitionSource
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.preference.CheckboxPreference
+import top.yukonga.miuix.kmp.preference.CheckboxLocation
 import top.yukonga.miuix.kmp.symbol.toImageVector
 
 @Serializable
@@ -136,11 +139,7 @@ internal fun FeatureDetailScreen(
                     FeatureSwitch(FeatureSetting.Notification, framework)
                     FeatureSwitch(FeatureSetting.PreventNotificationSwipeDismiss, framework)
                 }
-                FeaturePage.Dock -> GlassCard(colors = CardDefaults.defaultColors()) {
-                    FeatureSwitch(FeatureSetting.ForceDock, framework)
-                    FeatureSwitch(FeatureSetting.CustomDockRecentTasks, framework)
-                    DockRecentTaskCount(framework)
-                }
+                FeaturePage.Dock -> DockPreferences(framework)
                 FeaturePage.LiquidGlass -> Unit
                 FeaturePage.AnimationCurves -> LauncherAnimationPreferences(framework, backdrop)
             }
@@ -185,7 +184,6 @@ private fun FeatureSwitch(feature: FeatureSetting, framework: FrameworkConnectio
     val summary = when {
         lowAnimation -> stringResource(R.string.feature_animation_low)
         features == null -> stringResource(R.string.feature_framework_required)
-        feature == FeatureSetting.ForceDock -> stringResource(R.string.force_dock_summary)
         feature == FeatureSetting.CustomDockRecentTasks -> stringResource(R.string.custom_dock_recent_tasks_summary)
         feature == FeatureSetting.KeepLiveAlertWithNotification ->
             stringResource(R.string.keep_live_alert_with_notification_summary)
@@ -199,6 +197,35 @@ private fun FeatureSwitch(feature: FeatureSetting, framework: FrameworkConnectio
         checked = !lowAnimation && features?.contains(feature) == true,
         onCheckedChange = { framework.changeFeature(feature, it) },
     )
+}
+
+@Composable
+private fun DockPreferences(framework: FrameworkConnection) {
+    val features by framework.features.collectAsState()
+    val style by framework.dockStyle.collectAsState()
+    GlassCard(colors = CardDefaults.defaultColors()) {
+        FeatureSwitch(FeatureSetting.ForceDock, framework)
+    }
+    ExpandablePreferences(visible = features?.contains(FeatureSetting.ForceDock) == true) {
+        SmallTitle(stringResource(R.string.dock_style))
+        GlassCard(colors = CardDefaults.defaultColors()) {
+            DockStyle.entries.forEach { option ->
+                CheckboxPreference(
+                    title = stringResource(option.title),
+                    summary = stringResource(option.summary),
+                    checkboxLocation = CheckboxLocation.Start,
+                    checked = style == option,
+                    onCheckedChange = { if (it) framework.changeDockStyle(option) },
+                )
+            }
+        }
+        ExpandablePreferences(visible = style == DockStyle.Tablet) {
+            GlassCard(modifier = Modifier.padding(top = 12.dp), colors = CardDefaults.defaultColors()) {
+                FeatureSwitch(FeatureSetting.CustomDockRecentTasks, framework)
+                DockRecentTaskCount(framework)
+            }
+        }
+    }
 }
 
 @Composable
