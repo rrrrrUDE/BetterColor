@@ -46,7 +46,6 @@ class BetterColorModule : XposedModule() {
         liveAlert?.close()
         bannerBlur?.close()
         bannerBlur = null
-        liveAlertNotificationPersistence?.close()
         liveAlertNotificationPersistence = null
         notificationMenuReveal?.close()
         cardHooks?.close()
@@ -84,9 +83,10 @@ class BetterColorModule : XposedModule() {
         }
         notificationMenuReveal = NotificationMenuReveal.install(this, loader, hooks)
         NotificationSwipeDismissal.install(this, loader, hooks)
-        liveAlertNotificationPersistence = LiveAlertNotificationPersistence(this, hooks.preferences).also { it.install(loader) }
+        val persistence = LiveAlertNotificationPersistence(hooks).also { it.install(loader) }
+        liveAlertNotificationPersistence = persistence
         VolumeRealtimeBlur.install(this, loader, hooks)
-        liveAlert = LiveAlertCardBackground(hooks) {}.also { it.installHost(loader) }
+        liveAlert = LiveAlertCardBackground(hooks, persistence::installPlugin).also { it.installHost(loader) }
     }
 
     private fun installLauncher(loader: ClassLoader) {

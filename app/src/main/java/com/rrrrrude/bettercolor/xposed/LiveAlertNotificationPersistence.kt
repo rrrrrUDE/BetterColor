@@ -1,75 +1,53 @@
 package com.rrrrrude.bettercolor.xposed
 
-import android.content.SharedPreferences
 import android.os.Bundle
-import android.util.Log
 import com.rrrrrude.bettercolor.data.FeatureSetting
-import io.github.libxposed.api.XposedInterface.HookHandle
 
-internal class LiveAlertNotificationPersistence(
-    private val module: BetterColorModule,
-    private val preferences: SharedPreferences,
-) {
-    @Volatile private var enabled = preferences.getBoolean(FeatureSetting.KeepLiveAlertWithNotification.key, false)
-    private val preferenceListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (key == null || key == FeatureSetting.KeepLiveAlertWithNotification.key) {
-            enabled = preferences.getBoolean(FeatureSetting.KeepLiveAlertWithNotification.key, false)
+internal class LiveAlertNotificationPersistence(private val hooks: CardBackgroundHooks) {
+    private val installedPlugins = mutableSetOf<ClassLoader>()
+    private val enabled get() = hooks.isEnabled(FeatureSetting.KeepLiveAlertWithNotification)
+
+    fun install(loader: ClassLoader) {
+        val entry = hooks.findClass(loader, "com.android.systemui.statusbar.notification.collection.NotificationEntry")
+        val interactor = "com.oplus.systemui.statusbar.notification.livealert.data.interactor.OplusLiveAlertNotificationsInteractor"
+        if (entry != null) {
+            hooks.intercept(loader, "$interactor\$hunFilter\$1", "shouldSuppress", entry) { chain ->
+                if (enabled) false else chain.proceed()
+            }
+            hooks.intercept(loader, "$interactor\$preGroupFilter\$1", "shouldFilterOut", entry, Long::class.javaPrimitiveType!!) { chain ->
+                if (enabled) false else chain.proceed()
+            }
+        }
+        hooks.intercept(
+            loader, "com.oplus.systemui.statusbar.seeding.SeedlingPluginManager\$SeedlingHost", "call", Bundle::class.java,
+        ) { chain ->
+            val request = chain.getArg(0) as? Bundle
+            if (!enabled || request == null) return@intercept chain.proceed()
+            when (request.getString("method")) {
+                // An empty package also removes the plugin's 500 ms wait for a notification to hide.
+                "onShowSeedlingCard" -> Bundle()
+                "setProcessUx" -> chain.proceed(arrayOf(Bundle(request).apply { putBoolean("suppressNotification", false) }))
+                else -> chain.proceed()
+            }
         }
     }
 
-    fun close() = preferences.unregisterOnSharedPreferenceChangeListener(preferenceListener)
-
-    fun install(loader: ClassLoader) {
-        runCatching {
-            val entry = loader.loadClass("com.android.systemui.statusbar.notification.collection.NotificationEntry")
-            val interactor = "com.oplus.systemui.statusbar.notification.livealert.data.interactor.OplusLiveAlertNotificationsInteractor"
-            val hunFilter = loader.loadClass("$interactor\$hunFilter\$1")
-                .getDeclaredMethod("shouldSuppress", entry)
-            val groupFilter = loader.loadClass("$interactor\$preGroupFilter\$1")
-                .getDeclaredMethod("shouldFilterOut", entry, Long::class.javaPrimitiveType)
-            val manager = "com.oplus.systemui.statusbar.seeding.SeedlingPluginManager"
-            val headsUpChanged = loader.loadClass(manager).getDeclaredMethod(
-                "onHeadsUpPinnedOrUnPinned", Boolean::class.javaPrimitiveType, entry,
-            )
-            val hostCall = loader.loadClass("$manager\$SeedlingHost").getDeclaredMethod("call", Bundle::class.java)
-            require(hunFilter.returnType == Boolean::class.javaPrimitiveType)
-            require(groupFilter.returnType == Boolean::class.javaPrimitiveType)
-            require(hostCall.returnType == Bundle::class.java)
-
-            val installed = mutableListOf<HookHandle>()
-            try {
-                installed += module.hook(hunFilter).setId("keep-live-alert:show-heads-up").intercept { chain ->
-                    if (enabled) false else chain.proceed()
-                }
-                installed += module.hook(groupFilter).setId("keep-live-alert:show-in-shade").intercept { chain ->
-                    if (enabled) false else chain.proceed()
-                }
-                installed += module.hook(headsUpChanged).setId("keep-live-alert:preserve-card").intercept { chain ->
-                    if (enabled) null else chain.proceed()
-                }
-                installed += module.hook(hostCall).setId("keep-live-alert:preserve-notification").intercept { chain ->
-                    val request = chain.getArg(0) as? Bundle
-                    if (!enabled || request == null) {
-                        chain.proceed()
-                    } else {
-                        when (request.getString("method")) {
-                            "onShowSeedlingCard" -> Bundle()
-                            "setProcessUx" -> {
-                                // Keep notification inflation running while the card animates.
-                                val copy = Bundle(request).apply { putBoolean("suppressNotification", false) }
-                                chain.proceed(arrayOf(copy))
-                            }
-                            else -> chain.proceed()
-                        }
-                    }
-                }
-            } catch (error: Throwable) {
-                installed.forEach { it.unhook() }
-                throw error
+    @Synchronized
+    fun installPlugin(loader: ClassLoader) {
+        if (loader in installedPlugins) return
+        val installed = hooks.intercept(
+            loader, "com.oplus.systemui.plugins.seedling.plugin.SeedlingPluginService", "onStateChange", Bundle::class.java,
+        ) { chain ->
+            val state = chain.getArg(0) as? Bundle
+            val event = state?.getString("state")
+            if (enabled && event in setOf("onShowHeadsUpNotification", "headsUpNotificationPinnedMode")) {
+                // Both notifications reach the plugin; only their mutually exclusive presentation state changes.
+                val copy = Bundle(state).apply { putBoolean(requireNotNull(event), false) }
+                chain.proceed(arrayOf(copy))
+            } else {
+                chain.proceed()
             }
-            preferences.registerOnSharedPreferenceChangeListener(preferenceListener)
-        }.onFailure {
-            module.log(Log.WARN, "BetterColor", "Unable to install persistent Live Alert notifications", it)
         }
+        if (installed) installedPlugins.add(loader)
     }
 }
