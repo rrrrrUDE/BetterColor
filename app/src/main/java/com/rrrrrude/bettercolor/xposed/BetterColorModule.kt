@@ -97,7 +97,7 @@ class BetterColorModule : XposedModule() {
         liveAlertNotificationPersistence = persistence
         VolumeRealtimeBlur.install(this, loader, hooks)
         WifiActivityIndicator.install(loader, hooks)
-        WifiStandardIndicator.install(loader, hooks)
+        WifiStandardIndicator.install(this, loader, hooks)
         MobileDataIndicator.install(loader, hooks)
         DisconnectedBluetoothIcon.install(this, loader, hooks)
         nonDataSimIcon = NonDataSimIcon(this, hooks).also { it.install(loader) }
