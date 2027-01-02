@@ -18,8 +18,6 @@ internal object FullScreenBannerBackground {
 
     fun install(loader: ClassLoader, hooks: CardBackgroundHooks) {
         val container = hooks.findClass(loader, CONTAINER) ?: return
-        val bannerField = hooks.findField(container, "mFullScreenBanner") ?: return
-        val usesBlur = hooks.findField(container, "mUseBlurBannerBg")
         val helperField = hooks.findField(container, "mHelper")
         val helper = hooks.findClass(loader, HELPER)
         val entryField = helper?.let { hooks.findField(it, "mLastNotificationEntry") }
@@ -32,18 +30,6 @@ internal object FullScreenBannerBackground {
             val sbn = getSbn?.invoke(entry) as? StatusBarNotification ?: return false
             return sbn.packageName == "com.android.systemui" &&
                 sbn.id == LOW_BATTERY_ID && sbn.notification.channelId == LOW_BATTERY_CHANNEL
-        }
-
-        hooks.intercept(
-            loader, CONTAINER, "drawChild", Canvas::class.java, View::class.java, Long::class.javaPrimitiveType!!,
-        ) { chain ->
-            val parent = chain.thisObject as View
-            val child = chain.getArg(1) as View
-            if (child === bannerField.get(parent) && usesBlur?.getBoolean(parent) == false) {
-                val additionalFeature = FeatureSetting.LiveAlert.takeIf { isLowBatteryBanner(parent) }
-                hooks.trackPlainBackground(child, FeatureSetting.Notification, additionalFeature)
-            }
-            chain.proceed()
         }
 
         val background = hooks.findClass(loader, BACKGROUND) ?: return

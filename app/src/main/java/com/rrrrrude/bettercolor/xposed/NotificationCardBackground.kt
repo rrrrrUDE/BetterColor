@@ -16,20 +16,23 @@ internal object NotificationCardBackground {
         hooks.intercept(loader, BACKGROUND, "onDraw", Canvas::class.java) { chain ->
             val view = chain.thisObject as View
             if (view.javaClass.name != SHELF_BACKGROUND) hooks.track(view)
-            chain.proceed()
-        }
-        hooks.intercept(loader, BACKGROUND, "draw", Canvas::class.java, Drawable::class.java) { chain ->
-            if (chain.thisObject?.javaClass?.name != SHELF_BACKGROUND && hooks.isEnabled(FeatureSetting.Notification)) {
+            if (view.javaClass.name != SHELF_BACKGROUND && hooks.isEnabled(FeatureSetting.Notification)) {
                 drawTranslucentBackground(chain.getArg(0) as Canvas, chain::proceed)
             } else {
                 chain.proceed()
             }
         }
+        val extension = hooks.findClass(loader, OPLUS_BACKGROUND) ?: return
+        val blurProxy = hooks.findField(extension, "viewBlurProxy") ?: return
         hooks.intercept(loader, OPLUS_BACKGROUND, "draw", Canvas::class.java, Drawable::class.java) { chain ->
-            if (hooks.isEnabled(FeatureSetting.Notification)) {
-                drawTranslucentBackground(chain.getArg(0) as Canvas, chain::proceed)
-            } else {
+            if (!hooks.isEnabled(FeatureSetting.Notification)) return@intercept chain.proceed()
+            // Use the original notification drawable instead of the compositor blur layer.
+            val original = blurProxy.get(chain.thisObject)
+            blurProxy.set(chain.thisObject, null)
+            try {
                 chain.proceed()
+            } finally {
+                blurProxy.set(chain.thisObject, original)
             }
         }
 
