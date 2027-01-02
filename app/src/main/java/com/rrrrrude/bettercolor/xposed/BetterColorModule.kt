@@ -74,7 +74,7 @@ class BetterColorModule : XposedModule() {
 
     private fun install(loader: ClassLoader) {
         if (systemUiLoader != null) return
-        val hooks = runCatching { CardBackgroundHooks(this, loader) }.getOrElse {
+        val hooks = runCatching { CardBackgroundHooks(this) }.getOrElse {
             log(Log.WARN, "BetterColor", "Unable to read feature preferences", it)
             return
         }

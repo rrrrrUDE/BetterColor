@@ -38,7 +38,6 @@
     <string name="hide_disconnected_bluetooth">蓝牙未连接时隐藏图标</string>
     <string name="keep_live_alert_with_notification">通知弹出时保留流体云和通知</string>
     <string name="keep_live_alert_with_notification_summary">通知弹出时保留流体云，展开流体云时保留通知横幅与通知列表</string>
-    <string name="feature_animation_low">低档动画与模糊等级下不可用</string>
     <string name="feature_framework_required">等待连接 LSPosed</string>
     <string name="restart_target">重启%1$s</string>
     <string name="restart_confirmation_title">重启以下应用？</string>

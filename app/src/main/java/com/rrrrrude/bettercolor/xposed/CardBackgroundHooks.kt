@@ -7,7 +7,6 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.util.Log
 import android.view.View
-import com.rrrrrude.bettercolor.data.AnimationLevel
 import com.rrrrrude.bettercolor.data.FeatureSetting
 import io.github.libxposed.api.XposedInterface
 import java.lang.ref.WeakReference
@@ -16,7 +15,7 @@ import java.lang.reflect.Method
 import java.util.WeakHashMap
 import kotlin.math.roundToInt
 
-internal class CardBackgroundHooks(private val module: BetterColorModule, systemUiLoader: ClassLoader) {
+internal class CardBackgroundHooks(private val module: BetterColorModule) {
     private data class PlainBackground(
         val view: WeakReference<View>,
         val feature: FeatureSetting,
@@ -26,13 +25,6 @@ internal class CardBackgroundHooks(private val module: BetterColorModule, system
     val preferences = module.getRemotePreferences(FeatureSetting.GROUP)
     @Volatile private var enabledFeatures: Set<FeatureSetting> = emptySet()
     private val enabledFeaturesLock = Any()
-    val animationLevel = runCatching {
-        Class.forName(
-            "com.oplusos.systemui.common.util.ScrimUtil", false, systemUiLoader,
-        ).getDeclaredMethod("getAnimLevel").invoke(null) as Int
-    }.onFailure { module.log(Log.WARN, "BetterColor", "Unable to read the SystemUI animation level", it) }
-        .getOrNull()
-    private val canChangeBackgrounds = animationLevel != null && animationLevel < AnimationLevel.LOW
     private val backgrounds = WeakHashMap<View, Unit>()
     private val plainBackgrounds = WeakHashMap<Drawable, PlainBackground>()
     private val preferenceListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
@@ -47,33 +39,31 @@ internal class CardBackgroundHooks(private val module: BetterColorModule, system
                     else enabledFeatures - feature
                 }
             }
-            if (key == null || changed.any { it.requiresCardAnimation }) invalidateBackgrounds()
+            if (key == null || changed.any { it == FeatureSetting.Notification || it == FeatureSetting.LiveAlert }) invalidateBackgrounds()
         }
     }
 
     init {
         preferences.registerOnSharedPreferenceChangeListener(preferenceListener)
         synchronized(enabledFeaturesLock) { enabledFeatures = readEnabledFeatures() }
-        if (canChangeBackgrounds) {
-            for (type in listOf(GradientDrawable::class.java, LayerDrawable::class.java)) {
-                intercept(type.getDeclaredMethod("draw", Canvas::class.java)) { chain ->
-                    val drawable = chain.thisObject as Drawable
-                    val background = synchronized(plainBackgrounds) { plainBackgrounds[drawable] }
-                    val view = background?.view?.get()
-                    if (background != null && view?.isAttachedToWindow == true && view.background === drawable &&
-                        (isEnabled(background.feature) || background.additionalFeature?.let(::isEnabled) == true)
-                    ) {
-                        drawTranslucentBackground(chain.getArg(0) as Canvas, chain::proceed, drawable.bounds)
-                    } else {
-                        chain.proceed()
-                    }
+        for (type in listOf(GradientDrawable::class.java, LayerDrawable::class.java)) {
+            intercept(type.getDeclaredMethod("draw", Canvas::class.java)) { chain ->
+                val drawable = chain.thisObject as Drawable
+                val background = synchronized(plainBackgrounds) { plainBackgrounds[drawable] }
+                val view = background?.view?.get()
+                if (background != null && view?.isAttachedToWindow == true && view.background === drawable &&
+                    (isEnabled(background.feature) || background.additionalFeature?.let(::isEnabled) == true)
+                ) {
+                    drawTranslucentBackground(chain.getArg(0) as Canvas, chain::proceed, drawable.bounds)
+                } else {
+                    chain.proceed()
                 }
             }
         }
     }
 
     fun isEnabled(feature: FeatureSetting): Boolean =
-        feature in enabledFeatures && (!feature.requiresCardAnimation || canChangeBackgrounds)
+        feature in enabledFeatures
 
     private fun readEnabledFeatures(): Set<FeatureSetting> =
         FeatureSetting.entries.filterTo(mutableSetOf()) { preferences.getBoolean(it.key, false) }
@@ -83,7 +73,6 @@ internal class CardBackgroundHooks(private val module: BetterColorModule, system
     }
 
     fun trackPlainBackground(view: View, feature: FeatureSetting, additionalFeature: FeatureSetting? = null) {
-        if (!canChangeBackgrounds) return
         val drawable = view.background ?: return
         // The OEM blur drawable owns its opacity and compositor state during transitions.
         if (drawable.javaClass != GradientDrawable::class.java && drawable.javaClass != LayerDrawable::class.java) return

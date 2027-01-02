@@ -27,7 +27,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.rrrrrude.bettercolor.R
-import com.rrrrrude.bettercolor.data.AnimationLevel
 import com.rrrrrude.bettercolor.data.AppRestarter
 import com.rrrrrude.bettercolor.data.FeatureSetting
 import com.rrrrrude.bettercolor.data.FrameworkConnection
@@ -194,10 +193,7 @@ private fun FeatureLink(page: FeaturePage, open: (FeaturePage) -> Unit) {
 @Composable
 private fun FeatureSwitch(feature: FeatureSetting, framework: FrameworkConnection) {
     val features by framework.features.collectAsState()
-    val level by framework.animationLevel.collectAsState()
-    val lowAnimation = feature.requiresCardAnimation && (level ?: -1) >= AnimationLevel.LOW
     val summary = when {
-        lowAnimation -> stringResource(R.string.feature_animation_low)
         features == null -> stringResource(R.string.feature_framework_required)
         feature == FeatureSetting.CustomDockRecentTasks -> stringResource(R.string.custom_dock_recent_tasks_summary)
         feature == FeatureSetting.KeepLiveAlertWithNotification ->
@@ -212,8 +208,8 @@ private fun FeatureSwitch(feature: FeatureSetting, framework: FrameworkConnectio
     SwitchPreference(
         title = stringResource(feature.title),
         summary = summary,
-        enabled = features != null && !lowAnimation && (!feature.requiresCardAnimation || level != null),
-        checked = !lowAnimation && features?.contains(feature) == true,
+        enabled = features != null,
+        checked = features?.contains(feature) == true,
         onCheckedChange = { framework.changeFeature(feature, it) },
     )
 }
@@ -234,7 +230,6 @@ private fun FullSystemUiEffectsPreference(framework: FrameworkConnection, restar
                 try {
                     if (restarter.setFullSystemUiEffects(enabled)) {
                         framework.changeFeature(FeatureSetting.FullSystemUiEffects, enabled)
-                        framework.refreshAnimationLevel()
                     }
                 } finally {
                     applying = false
