@@ -125,6 +125,7 @@ internal fun FeatureDetailScreen(
                 FeaturePage.SystemUi -> GlassCard(colors = CardDefaults.defaultColors()) {
                     FeatureLink(FeaturePage.LiveAlert, open)
                     FeatureLink(FeaturePage.Notifications, open)
+                    FeatureSwitch(FeatureSetting.VolumeRealtimeBlur, framework)
                 }
                 FeaturePage.Launcher -> GlassCard(colors = CardDefaults.defaultColors()) {
                     FeatureLink(FeaturePage.Dock, open)
@@ -133,7 +134,6 @@ internal fun FeatureDetailScreen(
                 FeaturePage.LiveAlert -> GlassCard(colors = CardDefaults.defaultColors()) {
                     FeatureSwitch(FeatureSetting.LiveAlert, framework)
                     FeatureSwitch(FeatureSetting.KeepLiveAlertWithNotification, framework)
-                    FeatureSwitch(FeatureSetting.LiveAlertShadeAnimation, framework)
                 }
                 FeaturePage.Notifications -> GlassCard(colors = CardDefaults.defaultColors()) {
                     FeatureSwitch(FeatureSetting.Notification, framework)
@@ -187,7 +187,7 @@ private fun FeatureSwitch(feature: FeatureSetting, framework: FrameworkConnectio
         feature == FeatureSetting.CustomDockRecentTasks -> stringResource(R.string.custom_dock_recent_tasks_summary)
         feature == FeatureSetting.KeepLiveAlertWithNotification ->
             stringResource(R.string.keep_live_alert_with_notification_summary)
-        feature == FeatureSetting.LiveAlertShadeAnimation -> stringResource(R.string.live_alert_shade_animation_summary)
+        feature == FeatureSetting.VolumeRealtimeBlur -> stringResource(R.string.volume_realtime_blur_summary)
         else -> null
     }
     SwitchPreference(

@@ -24,8 +24,8 @@
     <string name="translucent_notifications">将通知卡片的背景改为半透明</string>
     <string name="prevent_notification_swipe_dismiss">禁止右滑消除通知</string>
     <string name="translucent_live_alert_cards">将流体云的背景改为半透明</string>
-    <string name="live_alert_shade_animation">启用流体云下拉联动动画</string>
-    <string name="live_alert_shade_animation_summary">为动画等级二启用流体云与通知栏的联动，重启系统界面生效</string>
+    <string name="volume_realtime_blur">音量条实时模糊</string>
+    <string name="volume_realtime_blur_summary">音量面板使用实时背景模糊，重启系统界面生效</string>
     <string name="keep_live_alert_with_notification">通知弹出时保留流体云和通知</string>
     <string name="keep_live_alert_with_notification_summary">通知弹出时保留流体云，展开流体云时保留通知横幅与通知列表</string>
     <string name="feature_animation_low">动画等级为 1 时不可用</string>

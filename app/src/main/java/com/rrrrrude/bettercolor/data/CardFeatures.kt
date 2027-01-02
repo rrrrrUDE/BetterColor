@@ -15,9 +15,9 @@ internal enum class FeatureSetting(
         requiresCardAnimation = false,
     ),
     LiveAlert("translucent_live_alert_cards", R.string.translucent_live_alert_cards),
-    LiveAlertShadeAnimation(
-        "live_alert_shade_animation",
-        R.string.live_alert_shade_animation,
+    VolumeRealtimeBlur(
+        "volume_realtime_blur",
+        R.string.volume_realtime_blur,
         requiresCardAnimation = false,
     ),
     KeepLiveAlertWithNotification(
