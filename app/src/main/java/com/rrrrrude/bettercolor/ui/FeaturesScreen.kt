@@ -228,7 +228,7 @@ private fun FullSystemUiEffectsPreference(framework: FrameworkConnection, restar
             applying = true
             scope.launch {
                 try {
-                    if (restarter.setFullSystemUiEffects(enabled)) {
+                    if (restarter.restoreLegacySystemUiEffects()) {
                         framework.changeFeature(FeatureSetting.FullSystemUiEffects, enabled)
                     }
                 } finally {

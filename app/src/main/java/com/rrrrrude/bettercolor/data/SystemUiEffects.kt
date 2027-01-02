@@ -1,44 +1,32 @@
 package com.rrrrrude.bettercolor.data
 
 import android.content.Context
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 internal object SystemUiEffects {
-    val properties = listOf("debug.systemui.anim_level", "debug.systemui.gaussblur_level")
+    val properties = setOf("debug.systemui.anim_level", "debug.systemui.gaussblur_level")
 
-    suspend fun apply(context: Context, enabled: Boolean, execute: suspend (String) -> Boolean): Boolean =
+    suspend fun restoreLegacyProperties(context: Context, execute: suspend (String) -> Boolean): Boolean =
         withContext(Dispatchers.IO) {
             val backup = context.getSharedPreferences("systemui_effects", Context.MODE_PRIVATE)
-            fun read(key: String): String {
-                val process = ProcessBuilder("/system/bin/getprop", key).start()
-                try {
-                    check(process.waitFor(2, TimeUnit.SECONDS))
-                    check(process.exitValue() == 0)
-                    val value = process.inputStream.bufferedReader().use { it.readText().trim() }
-                    require(value.isEmpty() || value.toIntOrNull()?.toString() == value)
-                    return value
-                } finally {
-                    if (process.isAlive) process.destroyForcibly()
-                }
-            }
-            val previous = properties.associateWith(::read)
-            if (enabled) {
-                val editor = backup.edit()
-                previous.forEach { (key, value) -> if (!backup.contains(key)) editor.putString(key, value) }
-                check(editor.commit())
-            }
-            val requested = properties.associateWith { key ->
-                if (enabled) "1" else backup.getString(key, "-1").orEmpty().also {
+            val originals = properties.filter(backup::contains).associateWith { key ->
+                backup.getString(key, null).orEmpty().also {
                     require(it.isEmpty() || it.toIntOrNull()?.toString() == it)
                 }
             }
-            fun Map<String, String>.commands(): String = entries.joinToString(" && ") { (key, value) ->
-                "/system/bin/setprop $key '$value' && [ \"\$(/system/bin/getprop $key)\" = '$value' ]"
+            if (originals.isEmpty()) return@withContext true
+            // Only undo values written by the old version; preserve subsequent external changes.
+            val commands = originals.entries.joinToString("\n") { (key, value) ->
+                """
+                if [ "${'$'}(/system/bin/getprop $key)" = 1 ]; then
+                    /system/bin/setprop $key '$value' || migration_failed=1
+                    [ "${'$'}(/system/bin/getprop $key)" = '$value' ] || migration_failed=1
+                fi
+                """.trimIndent()
             }
-            val success = execute("${requested.commands()} || { ${previous.commands()}; exit 20; }")
-            if (success && !enabled) check(backup.edit().clear().commit())
+            val success = execute("migration_failed=0\n$commands\n[ \"${'$'}migration_failed\" = 0 ]")
+            if (success) check(backup.edit().clear().commit())
             success
         }
 }

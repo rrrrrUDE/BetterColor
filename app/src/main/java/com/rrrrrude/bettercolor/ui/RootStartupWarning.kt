@@ -26,6 +26,7 @@ private enum class RootStartup { Pending, Warning, Proceed }
 internal fun RootStartupWarning(app: BetterColorApplication, backdrop: Backdrop?, onExit: () -> Unit) {
     var startup by rememberSaveable { mutableStateOf(RootStartup.Pending) }
     LaunchedEffect(app) {
+        app.appRestarter.restoreLegacySystemUiEffects()
         if (startup == RootStartup.Pending) {
             startup = if (app.settings.rootWarningSuppressed || app.appRestarter.hasRootAccess()) {
                 RootStartup.Proceed

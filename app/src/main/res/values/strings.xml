@@ -27,8 +27,8 @@
     <string name="volume_realtime_blur">音量条实时模糊</string>
     <string name="volume_realtime_blur_summary">音量面板使用实时背景模糊，重启系统界面生效</string>
     <string name="full_systemui_effects">系统界面完整特效</string>
-    <string name="full_systemui_effects_summary">需要 Root，将系统界面动画与模糊等级设为 1，重启系统界面生效</string>
-    <string name="full_systemui_effects_failed">设置失败，请检查 Root 授权</string>
+    <string name="full_systemui_effects_summary">仅在系统界面进程内使用等级 1，重启系统界面生效</string>
+    <string name="full_systemui_effects_failed">旧版全局属性恢复失败，请检查 Root 授权后重试</string>
     <string name="status_bar_icons">状态栏图标</string>
     <string name="status_bar_icons_summary">重启系统界面生效</string>
     <string name="hide_wifi_activity">移除 Wi-Fi 数据箭头</string>
