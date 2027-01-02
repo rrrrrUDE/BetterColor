@@ -15,6 +15,7 @@ class BetterColorModule : XposedModule() {
     private var bannerBlur: BannerBlurBackground? = null
     private var notificationMenuReveal: NotificationMenuReveal? = null
     private var liveAlertNotificationPersistence: LiveAlertNotificationPersistence? = null
+    private var liveAlertNotificationLayout: LiveAlertNotificationLayout? = null
     private var liveAlert: LiveAlertCardBackground? = null
     private var dockRecentTasks: DockRecentTasks? = null
     private var launcherDuration: LauncherAnimationDuration? = null
@@ -49,6 +50,8 @@ class BetterColorModule : XposedModule() {
         bannerBlur?.close()
         bannerBlur = null
         liveAlertNotificationPersistence = null
+        liveAlertNotificationLayout?.close()
+        liveAlertNotificationLayout = null
         nonDataSimIcon?.close()
         nonDataSimIcon = null
         notificationMenuReveal?.close()
@@ -88,7 +91,9 @@ class BetterColorModule : XposedModule() {
         }
         notificationMenuReveal = NotificationMenuReveal.install(this, loader, hooks)
         NotificationSwipeDismissal.install(this, loader, hooks)
-        val persistence = LiveAlertNotificationPersistence(hooks).also { it.install(loader) }
+        val layout = LiveAlertNotificationLayout(this, hooks).also { it.install(loader) }
+        liveAlertNotificationLayout = layout
+        val persistence = LiveAlertNotificationPersistence(hooks, layout).also { it.install(loader) }
         liveAlertNotificationPersistence = persistence
         VolumeRealtimeBlur.install(this, loader, hooks)
         WifiActivityIndicator.install(loader, hooks)
