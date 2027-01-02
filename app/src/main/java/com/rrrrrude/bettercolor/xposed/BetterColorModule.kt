@@ -23,7 +23,7 @@ class BetterColorModule : XposedModule() {
     private var forceDockOnStartup = false
 
     override fun onModuleLoaded(param: ModuleLoadedParam) {
-        FullSystemUiEffects.install(this, param.processName)
+        SystemUiEffectProperties.install(this, param.processName)
         log(Log.INFO, "BetterColor", "Module loaded in ${param.processName}")
     }
 
@@ -61,7 +61,7 @@ class BetterColorModule : XposedModule() {
 
     override fun onHotReloaded(param: HotReloadedParam) {
         super.onHotReloaded(param)
-        FullSystemUiEffects.install(this, param.processName)
+        SystemUiEffectProperties.install(this, param.processName)
         if (param.processName == ForceDock.PACKAGE && param.savedInstanceState == true) {
             currentApplicationLoader()?.let(::installLauncher)
         }
