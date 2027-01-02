@@ -129,10 +129,10 @@ internal fun FeatureDetailScreen(
         FeatureList(padding, capture.nestedScroll(scroll.nestedScrollConnection)) {
             when (page) {
                 FeaturePage.SystemUi -> GlassCard(colors = CardDefaults.defaultColors()) {
-                    FullSystemUiEffectsPreference(framework, restarter)
                     FeatureLink(FeaturePage.LiveAlert, open)
                     FeatureLink(FeaturePage.Notifications, open)
                     FeatureLink(FeaturePage.StatusBarIcons, open)
+                    FullSystemUiEffectsPreference(framework, restarter)
                     FeatureSwitch(FeatureSetting.VolumeRealtimeBlur, framework)
                 }
                 FeaturePage.Launcher -> GlassCard(colors = CardDefaults.defaultColors()) {
